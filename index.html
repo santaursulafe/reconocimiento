@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galería de Talentos y Logros Institucionales</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#275D38',      // Verde oscuro institucional
+                        secondary: '#F87C56',    // Coral
+                        accent: '#FFC658',       // Amarillo dorado
+                        lila: '#C5B4E3',         // Lila
+                        turquesa: '#00CFB4',     // Turquesa
+                        neutralBg: '#EFEEE6'     // Gris cálido
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS (XLSX) for Excel parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js for Dashboard Statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #EFEEE6; }
+        ::-webkit-scrollbar-thumb { background: #275D38; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-neutralBg text-gray-800 h-full flex flex-col justify-between selection:bg-turquesa selection:text-primary">
+
+    <!-- Top Notification Banner / Modal container -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN HEADER -->
+    <header class="bg-primary text-white shadow-lg sticky top-0 z-40 border-b-4 border-turquesa">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-4">
+                <!-- Contenedor del Escudo Oficial sin distorsión (aspect-ratio exacto 3:4) -->
+                <div onclick="triggerLogoUpload()" title="Clic para cargar el archivo PNG original del escudo" class="bg-white p-1.5 rounded-2xl shadow-md flex items-center justify-center w-16 h-20 border-2 border-turquesa shrink-0 cursor-pointer hover:scale-105 transition overflow-hidden relative group">
+                    <img id="customLogoHeader" src="" alt="Escudo Colegio Santa Úrsula" class="hidden w-full h-full object-contain" />
+                    <svg id="svgLogoHeader" viewBox="0 0 420 560" preserveAspectRatio="xMidYMid meet" class="w-full h-full object-contain" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Corona y Cruz Superior (5 puntas radiales + doble arco) -->
+                        <path d="M210 68 V138" stroke="#275D38" stroke-width="14" stroke-linecap="butt"/>
+                        <path d="M191 89 H229" stroke="#275D38" stroke-width="13" stroke-linecap="butt"/>
+                        <path d="M187 137 L178 106" stroke="#275D38" stroke-width="13" stroke-linecap="butt"/>
+                        <path d="M233 137 L242 106" stroke="#275D38" stroke-width="13" stroke-linecap="butt"/>
+                        <path d="M170 148 L155 127" stroke="#275D38" stroke-width="13" stroke-linecap="butt"/>
+                        <path d="M250 148 L265 127" stroke="#275D38" stroke-width="13" stroke-linecap="butt"/>
+                        <path d="M162 146 Q210 116 258 146" stroke="#275D38" stroke-width="13" fill="none" stroke-linecap="butt"/>
+                        <path d="M180 163 Q210 142 240 163" stroke="#275D38" stroke-width="12" fill="none" stroke-linecap="butt"/>
+
+                        <!-- Contorno Exacto del Escudo -->
+                        <path d="M77 195 Q210 164 343 195 V318 C343 416 266 462 210 490 C154 462 77 416 77 318 Z" stroke="#275D38" stroke-width="14" fill="white" stroke-linejoin="miter" stroke-miterlimit="10"/>
+
+                        <!-- 5 Rayos de Luz Radiales -->
+                        <line x1="210" y1="196" x2="210" y2="226" stroke="#275D38" stroke-width="12" stroke-linecap="butt"/>
+                        <line x1="100" y1="262" x2="124" y2="262" stroke="#275D38" stroke-width="12" stroke-linecap="butt"/>
+                        <line x1="296" y1="262" x2="320" y2="262" stroke="#275D38" stroke-width="12" stroke-linecap="butt"/>
+                        <line x1="111" y1="331" x2="140" y2="306" stroke="#275D38" stroke-width="12" stroke-linecap="butt"/>
+                        <line x1="309" y1="331" x2="280" y2="306" stroke="#275D38" stroke-width="12" stroke-linecap="butt"/>
+
+                        <!-- Paloma Estilizada Central -->
+                        <!-- Ala izquierda (3 niveles de plumas) y cuerpo superior -->
+                        <path d="M206 279 C197 254 166 232 141 221 C138 237 148 253 166 260" stroke="#275D38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M148 249 C149 266 161 275 178 279" stroke="#275D38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M159 272 C164 287 177 291 190 285" stroke="#275D38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Cabeza, pico, pecho y cola hacia abajo-izquierda -->
+                        <path d="M153 292 C173 305 198 296 208 275 C214 256 221 239 233 239 C239 239 244 244 247 247 L237 254 C234 268 236 289 221 300 C210 308 197 305 190 308 L180 326" stroke="#275D38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Ala derecha (2 niveles de plumas) -->
+                        <path d="M245 270 C258 265 270 257 279 250 C282 266 274 282 257 288" stroke="#275D38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M245 288 C256 285 266 278 273 272 C271 293 256 309 238 308 C230 308 224 304 221 300" stroke="#275D38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+
+                        <!-- Libro Abierto (3 capas de páginas a cada lado + lomo central) -->
+                        <!-- Página interior principal -->
+                        <path d="M168 338 C184 338 199 345 210 356 C221 345 236 338 252 338 V402 C236 402 221 408 210 418 C199 408 184 402 168 402 Z" stroke="#275D38" stroke-width="12" fill="white" stroke-linejoin="round"/>
+                        <!-- Segunda capa de página -->
+                        <path d="M168 349 L152 350 V413 C172 413 194 416 210 424 C226 416 248 413 268 413 V350 L252 349" stroke="#275D38" stroke-width="12" fill="none" stroke-linejoin="round"/>
+                        <!-- Tercera capa exterior (cubierta) -->
+                        <path d="M152 361 L136 362 V425 H194 C202 425 206 428 210 431 C214 428 218 425 226 425 H284 V362 L268 361" stroke="#275D38" stroke-width="12" fill="none" stroke-linejoin="round"/>
+                        <!-- Línea central del lomo -->
+                        <line x1="210" y1="356" x2="210" y2="424" stroke="#275D38" stroke-width="12"/>
+
+                        <!-- Tres Rombos Inferiores -->
+                        <polygon points="170,439 178,447 170,455 162,447" fill="#275D38"/>
+                        <polygon points="250,439 258,447 250,455 242,447" fill="#275D38"/>
+                        <polygon points="210,455 218,463 210,471 202,463" fill="#275D38"/>
+                    </svg>
+                </div>
+                <input type="file" id="logoUploadInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+                <div>
+                    <h1 class="text-xs font-semibold tracking-wider text-turquesa uppercase">Colegio Santa Úrsula</h1>
+                    <span class="text-xl sm:text-2xl font-extrabold tracking-tight">Galería de Excelencia</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                <span id="cloudStatusBadge" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white/10 text-turquesa border border-turquesa/30 flex items-center gap-1.5">
+                    <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="cloudStatusText">Conectando...</span>
+                </span>
+                <button onclick="switchView('public')" id="btnNavPublic" class="px-4 py-2 rounded-xl text-sm font-semibold bg-turquesa text-primary shadow transition hover:opacity-90 flex items-center gap-2">
+                    <i class="fa-solid fa-trophy"></i> Galería Pública
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT CONTAINER -->
+    <main class="flex-grow">
+
+        <!-- ================= PUBLIC VIEW ================= -->
+        <div id="viewPublic" class="space-y-8 pb-16">
+            <!-- Hero Section -->
+            <section class="bg-gradient-to-b from-primary via-[#1f4a2c] to-primary text-white py-14 px-4 shadow-inner relative overflow-hidden">
+                <div class="absolute -right-20 -bottom-20 w-96 h-96 rounded-full bg-turquesa/10 blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-20 -top-20 w-96 h-96 rounded-full bg-secondary/10 blur-3xl pointer-events-none"></div>
+                
+                <div class="max-w-5xl mx-auto text-center space-y-4 relative z-10">
+                    <span class="bg-turquesa/20 text-turquesa text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-turquesa/30 inline-block">
+                        Orgullo Institucional
+                    </span>
+                    <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+                        «NUESTROS TALENTOS, NUESTROS LOGROS»
+                    </h2>
+                    <p class="text-base sm:text-lg text-gray-200 max-w-2xl mx-auto font-light">
+                        Celebramos el esfuerzo, la disciplina y la excelencia de nuestros estudiantes en competencias académicas, deportivas y artísticas.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Dynamic Statistics Bar -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-lg border-t-4 border-primary text-center">
+                        <div class="text-primary text-2xl font-black mb-1" id="statStudents">0</div>
+                        <div class="text-xs text-gray-500 font-semibold uppercase">Estudiantes Destacados</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-lg border-t-4 border-secondary text-center">
+                        <div class="text-secondary text-2xl font-black mb-1" id="statAchievements">0</div>
+                        <div class="text-xs text-gray-500 font-semibold uppercase">Logros Totales</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-lg border-t-4 border-turquesa text-center">
+                        <div class="text-teal-600 text-2xl font-black mb-1" id="statSports">0</div>
+                        <div class="text-xs text-gray-500 font-semibold uppercase">Logros Deportivos</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-lg border-t-4 border-lila text-center">
+                        <div class="text-purple-600 text-2xl font-black mb-1" id="statMusic">0</div>
+                        <div class="text-xs text-gray-500 font-semibold uppercase">Logros Musicales</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-lg border-t-4 border-accent col-span-2 md:col-span-1 text-center">
+                        <div class="text-amber-600 text-2xl font-black mb-1" id="statDisciplines">0</div>
+                        <div class="text-xs text-gray-500 font-semibold uppercase">Disciplinas</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Gallery & Filtering Section -->
+            <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+                <!-- Level 1 Category Selector Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <button onclick="setCategoryFilter('ALL')" id="catCardALL" class="p-5 rounded-2xl border-2 transition-all flex items-center justify-between shadow-sm bg-white border-gray-200 hover:border-primary group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl group-hover:scale-110 transition">
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <div class="text-left">
+                                <h3 class="font-bold text-gray-800 text-lg">Todas las Categorías</h3>
+                                <p class="text-xs text-gray-500">Ver todo el talento institucional</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 count-badge" id="badgeCountALL">0</span>
+                    </button>
+
+                    <button onclick="setCategoryFilter('Deportes')" id="catCardDeportes" class="p-5 rounded-2xl border-2 transition-all flex items-center justify-between shadow-sm bg-white border-gray-200 hover:border-turquesa group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-turquesa/20 text-teal-700 flex items-center justify-center text-xl group-hover:scale-110 transition">
+                                <i class="fa-solid fa-medal"></i>
+                            </div>
+                            <div class="text-left">
+                                <h3 class="font-bold text-gray-800 text-lg">Deportes</h3>
+                                <p class="text-xs text-gray-500">Campeonatos, torneos y medallas</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-turquesa/25 text-teal-800 count-badge" id="badgeCountDeportes">0</span>
+                    </button>
+
+                    <button onclick="setCategoryFilter('Música')" id="catCardMusica" class="p-5 rounded-2xl border-2 transition-all flex items-center justify-between shadow-sm bg-white border-gray-200 hover:border-secondary group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-secondary/20 text-secondary flex items-center justify-center text-xl group-hover:scale-110 transition">
+                                <i class="fa-solid fa-music"></i>
+                            </div>
+                            <div class="text-left">
+                                <h3 class="font-bold text-gray-800 text-lg">Música</h3>
+                                <p class="text-xs text-gray-500">Conciertos, festivales y concursos</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary/20 text-secondary count-badge" id="badgeCountMusica">0</span>
+                    </button>
+                </div>
+
+                <!-- Search & Filters Toolbar -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 mb-8 space-y-4">
+                    <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                        <!-- Search Box -->
+                        <div class="relative w-full md:w-96">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-3.5 text-gray-400"></i>
+                            <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Buscar por nombre, apellido o disciplina..." class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        
+                        <!-- Active Filters Count & Reset -->
+                        <div class="flex items-center gap-3 w-full md:w-auto justify-between">
+                            <div class="text-sm text-gray-600 font-medium">
+                                Mostrando <span id="resultsCount" class="font-bold text-primary">0</span> estudiantes
+                            </div>
+                            <button onclick="resetAllFilters()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-left"></i> Limpiar Filtros
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Level 2 Specific Filters Dropdowns -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-gray-100">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Disciplina</label>
+                            <select id="filterDisciplina" onchange="onSecondaryFilterChange()" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Nivel</label>
+                            <select id="filterNivel" onchange="onSecondaryFilterChange()" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Grado</label>
+                            <select id="filterGrado" onchange="onSecondaryFilterChange()" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Sección</label>
+                            <select id="filterSeccion" onchange="onSecondaryFilterChange()" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Grid View -->
+                <div id="studentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Dynamically Injected Student Cards -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-dashed border-gray-300 p-8 mt-4">
+                    <div class="w-16 h-16 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-700">No se encontraron estudiantes</h3>
+                    <p class="text-sm text-gray-500 mt-1 max-w-sm mx-auto">Intenta cambiar los filtros seleccionados o limpiar la búsqueda para ver más resultados.</p>
+                    <button onclick="resetAllFilters()" class="mt-4 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl shadow">Ver todos los registros</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================= STUDENT PROFILE MODAL / VIEW ================= -->
+        <div id="viewStudentDetail" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <button onclick="backToGallery()" class="mb-6 px-4 py-2 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm rounded-xl shadow-sm border border-gray-200 flex items-center gap-2 transition">
+                <i class="fa-solid fa-arrow-left"></i> Volver a la Galería
+            </button>
+
+            <!-- Student Profile Header Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-200 relative overflow-hidden mb-8">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-full pointer-events-none"></div>
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+                    <div class="flex items-center gap-5">
+                        <div id="detailAvatar" class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-primary text-white font-black text-3xl sm:text-4xl flex items-center justify-center shadow-md border-4 border-turquesa">
+                            JP
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span id="detailNivelBadge" class="bg-primary/10 text-primary font-bold text-xs px-2.5 py-1 rounded-full">Secundaria</span>
+                                <span class="bg-gray-100 text-gray-600 font-bold text-xs px-2.5 py-1 rounded-full"><i class="fa-solid fa-graduation-cap mr-1"></i> Grado: <span id="detailGrado">5°</span> - Secc: <span id="detailSeccion">A</span></span>
+                            </div>
+                            <h2 id="detailNombre" class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Juan Pérez García</h2>
+                        </div>
+                    </div>
+                    <div class="flex flex-row md:flex-col items-center md:items-end justify-between w-full md:w-auto border-t md:border-t-0 pt-4 md:pt-0 border-gray-100 gap-2">
+                        <div class="text-left md:text-right">
+                            <span class="text-xs text-gray-500 font-semibold block uppercase">Total Logros</span>
+                            <span id="detailTotalLogros" class="text-3xl font-black text-secondary">3</span>
+                        </div>
+                        <div id="detailCategoriesBadges" class="flex gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements Sections Grouped -->
+            <div class="space-y-8">
+                <!-- Deportes Section -->
+                <div id="sectionDeportesContainer" class="hidden">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-turquesa/25 text-teal-800 flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-medal"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-gray-900">Logros Deportivos</h3>
+                    </div>
+                    <div id="listDeportesLogros" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- Música Section -->
+                <div id="sectionMusicaContainer" class="hidden">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-secondary/20 text-secondary flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-music"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-gray-900">Logros Musicales</h3>
+                    </div>
+                    <div id="listMusicaLogros" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ADMIN LOGIN MODAL / VIEW ================= -->
+        <div id="modalAdminLogin" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-gray-100 relative">
+                <button onclick="closeAdminLogin()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-primary/10 text-primary rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <h3 class="text-xl font-black text-gray-900">Acceso Administrativo</h3>
+                    <p class="text-xs text-gray-500 mt-1">Ingrese la clave de administrador para gestionar la galería de talentos.</p>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Contraseña</label>
+                        <input type="password" id="adminPasswordInput" onkeydown="if(event.key==='Enter') verifyAdminLogin()" placeholder="••••••••" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary">
+                    </div>
+                    <button onclick="verifyAdminLogin()" class="w-full py-3 bg-primary text-white font-bold rounded-xl shadow hover:opacity-90 transition">
+                        Ingresar al Panel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ADMIN DASHBOARD VIEW ================= -->
+        <div id="viewAdmin" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <!-- Admin Top Bar -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center text-xl font-bold">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black text-gray-900">Panel de Administración</h2>
+                        <p class="text-xs text-gray-500">Gestión masiva de Excel, Firebase en tiempo real y estadísticas institucionales</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openFirebaseConfigModal()" class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl transition flex items-center gap-2 border border-amber-300 shadow-xs">
+                        <i class="fa-solid fa-fire text-orange-500"></i> Conexión Firebase & Reglas
+                    </button>
+                    <button onclick="triggerLogoUpload()" class="px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-xl transition flex items-center gap-2 border border-primary/20">
+                        <i class="fa-solid fa-image"></i> Subir Escudo PNG Original
+                    </button>
+                    <button onclick="exportCurrentDataToExcel()" class="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition flex items-center gap-2 border border-emerald-200">
+                        <i class="fa-solid fa-file-export"></i> Exportar Base Actual
+                    </button>
+                    <button onclick="downloadExcelTemplate()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-arrow-down"></i> Plantilla Excel
+                    </button>
+                    <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
+                    </button>
+                </div>
+            </div>
+
+            <!-- Import Card -->
+            <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6">
+                <div class="border-b border-gray-100 pb-4">
+                    <h3 class="text-lg font-bold text-gray-900"><i class="fa-solid fa-file-excel text-emerald-600 mr-2"></i> Carga Masiva de Base de Datos Excel</h3>
+                    <p class="text-xs text-gray-500 mt-1">Sube un archivo .xlsx o .xls con las columnas exactas: Nombre, Disciplina, Categoría, Campeonato, Mérito, Grado, Sección, Nivel, Categoría principal.</p>
+                </div>
+
+                <div class="flex flex-col md:flex-row items-center gap-4">
+                    <label class="w-full md:w-auto flex-grow flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 hover:bg-gray-100 cursor-pointer transition group">
+                        <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 group-hover:text-primary mb-2 transition"></i>
+                        <span class="text-sm font-bold text-gray-700" id="fileNameLabel">Seleccionar archivo Excel (.xlsx, .xls)</span>
+                        <span class="text-xs text-gray-400 mt-1">Arrastra tu archivo o haz clic aquí</span>
+                        <input type="file" id="excelFileInput" accept=".xlsx, .xls" class="hidden" onchange="handleExcelFileSelect(event)">
+                    </label>
+                    <button id="btnProcessExcel" onclick="processUploadedExcel()" disabled class="w-full md:w-auto px-6 py-4 bg-gray-300 text-gray-500 font-bold rounded-2xl shadow transition cursor-not-allowed flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> Procesar Carga Masiva
+                    </button>
+                </div>
+
+                <!-- Preview container before confirmation -->
+                <div id="importPreviewContainer" class="hidden space-y-4 pt-4 border-t border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-gray-800 text-sm">Vista Previa de Importación (<span id="previewCount">0</span> registros detectados)</h4>
+                        <div class="flex gap-2">
+                            <button onclick="confirmImport()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow transition">Confirmar y Guardar</button>
+                            <button onclick="cancelImport()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition">Cancelar</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-96 border border-gray-200 rounded-xl">
+                        <table id="previewTable" class="w-full text-left text-xs text-gray-600">
+                            <thead class="bg-gray-100 uppercase text-gray-700 sticky top-0">
+                                <tr>
+                                    <th class="p-3">#</th>
+                                    <th class="p-3">Nombre</th>
+                                    <th class="p-3">Cat. Principal</th>
+                                    <th class="p-3">Disciplina</th>
+                                    <th class="p-3">Categoría Part.</th>
+                                    <th class="p-3">Campeonato</th>
+                                    <th class="p-3">Mérito</th>
+                                    <th class="p-3">Grado/Secc</th>
+                                    <th class="p-3">Nivel</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="previewTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Statistics Dashboard Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-800 text-sm mb-4">Estudiantes por Categoría Principal</h4>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chartCategory"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-800 text-sm mb-4">Logros por Nivel Educativo</h4>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chartNivel"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-800 text-sm mb-4">Cantidad de Estudiantes por Disciplina</h4>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chartDisciplines"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-800 text-sm mb-4">Logros por Grado Académico</h4>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chartGrado"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-800 text-sm mb-4">Distribución de Méritos</h4>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chartMeritos"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-800 text-sm mb-4">Top Estudiantes con Más Reconocimientos</h4>
+                    <div class="h-56 relative flex items-center justify-center">
+                        <canvas id="chartTopStudents"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Records Management Table -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-200 space-y-4">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900">Base de Datos de Registros</h3>
+                        <p class="text-xs text-gray-500">Consulta, edita o elimina reconocimientos individuales.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                        <div class="relative flex-grow sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-gray-400 text-xs"></i>
+                            <input type="text" id="adminSearchInput" oninput="renderAdminTable()" placeholder="Buscar registro..." class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        <button onclick="openAddRecordModal()" class="px-4 py-2 bg-primary hover:bg-[#1f4a2c] text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-2 shrink-0">
+                            <i class="fa-solid fa-plus"></i> Agregar Logro
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-96 border border-gray-200 rounded-2xl">
+                    <table class="w-full text-left text-xs text-gray-600">
+                        <thead class="bg-gray-100 uppercase text-gray-700 sticky top-0">
+                            <tr>
+                                <th class="p-3">Estudiante</th>
+                                <th class="p-3">Categoría</th>
+                                <th class="p-3">Disciplina</th>
+                                <th class="p-3">Campeonato</th>
+                                <th class="p-3">Mérito</th>
+                                <th class="p-3">Grado / Nivel</th>
+                                <th class="p-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER INSTITUCIONAL -->
+    <footer class="bg-primary text-white/80 py-6 border-t-4 border-turquesa mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-1 rounded-lg w-8 h-10 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img id="customLogoFooter" src="" alt="Escudo Colegio Santa Úrsula" class="hidden w-full h-full object-contain" />
+                    <i id="svgLogoFooter" class="fa-solid fa-shield-halved text-primary text-base"></i>
+                </div>
+                <span class="font-semibold text-white">© Colegio Santa Úrsula — Galería de Talentos y Logros Destacados</span>
+            </div>
+            <span class="text-white/60">Orgullo y Excelencia Institucional</span>
+        </div>
+    </footer>
+
+    <!-- BOTÓN OCULTO DE ACCESO ADMIN EN LA ESQUINA INFERIOR DERECHA (SIEMPRE DISPONIBLE) -->
+    <button onclick="checkAdminAccess()" id="btnSecretAdmin" aria-label="Acceso Administrativo" class="fixed bottom-3 right-3 z-50 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center shadow-sm opacity-0 hover:opacity-35 focus:opacity-50 transition-opacity duration-300 cursor-pointer">
+        <i class="fa-solid fa-lock text-xs"></i>
+    </button>
+
+    <!-- ================= FIREBASE CONNECTION & CODE MODAL ================= -->
+    <div id="modalFirebaseConfig" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-3xl w-full shadow-2xl border border-gray-100 relative max-h-[92vh] overflow-y-auto space-y-6">
+            <button onclick="closeFirebaseConfigModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 border-b border-gray-100 pb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-orange-600 flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-black text-gray-900">Conexión Firebase & Reglas de Seguridad</h3>
+                    <p class="text-xs text-gray-500">Enlaza la plataforma con tu proyecto de Google Firebase (Cloud Firestore + Authentication)</p>
+                </div>
+            </div>
+
+            <!-- Estado actual y botón de sincronización -->
+            <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="text-xs font-bold uppercase text-gray-400">Estado del Enlace Cloud</div>
+                    <div id="fbModalStatusText" class="text-sm font-extrabold text-primary flex items-center gap-2">
+                        Verificando estado...
+                    </div>
+                    <div id="fbModalUidText" class="text-[11px] text-gray-500 font-mono"></div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="syncLocalToCloudNow()" class="px-4 py-2.5 bg-primary hover:bg-[#1f4a2c] text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Sincronizar Datos Actuales a Firebase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulario para pegar firebaseConfig propio -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-bold text-gray-700 uppercase">
+                        1. Credenciales de tu Proyecto (`firebaseConfig` JSON)
+                    </label>
+                    <span class="text-[11px] text-teal-700 font-semibold">Opcional si ya usas el entorno integrado</span>
+                </div>
+                <p class="text-xs text-gray-500">
+                    Si creaste un proyecto propio en <a href="https://console.firebase.google.com" target="_blank" class="text-primary underline font-semibold">Firebase Console</a>, pega aquí tu objeto JSON de configuración para conectar la aplicación directamente a tu nube institucional:
+                </p>
+                <textarea id="customFirebaseConfigInput" rows="6" placeholder='{
+  apiKey: "AIzaSyDvrN8dMnvSoOgRNnQKPo-SiqT_ydaCkVI",
+  authDomain: "actividades-6dd1c.firebaseapp.com",
+  projectId: "actividades-6dd1c",
+  storageBucket: "actividades-6dd1c.firebasestorage.app",
+  messagingSenderId: "816179793098",
+  appId: "1:816179793098:web:309c70eb2ff36398343833"
+}' class="w-full p-3 bg-gray-900 text-emerald-400 font-mono text-xs rounded-2xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-turquesa"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button onclick="clearCustomFirebaseConfig()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold rounded-xl transition">
+                        Restaurar Config por Defecto
+                    </button>
+                    <button onclick="saveCustomFirebaseConfig()" class="px-4 py-2 bg-turquesa text-primary text-xs font-extrabold rounded-xl shadow hover:opacity-90 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plug"></i> Guardar y Conectar con Firebase
+                    </button>
+                </div>
+            </div>
+
+            <!-- Código de Enlace SDK y Reglas de Firestore -->
+            <div class="space-y-3 pt-4 border-t border-gray-100">
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-bold text-gray-700 uppercase">
+                        2. Reglas de Seguridad (`firestore.rules`) y Estructura de Enlace
+                    </label>
+                    <button onclick="copyFirebaseSnippet()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Copiar Reglas y Código
+                    </button>
+                </div>
+                <pre id="firebaseCodeSnippet" class="p-4 bg-gray-900 text-gray-200 font-mono text-[11px] rounded-2xl overflow-x-auto leading-relaxed">// ==================== 1. REGLAS DE SEGURIDAD (firestore.rules) ====================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Lectura pública de logros y escudo institucional; escritura para usuarios autenticados / Admin
+    match /artifacts/{appId}/public/data/{collectionName}/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}
+
+// ==================== 2. CÓDIGO DE ENLACE INTEGRADO EN LA APP ====================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+// Colección sincronizada en tiempo real:
+// /artifacts/{appId}/public/data/achievements</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADD / EDIT RECORD MODAL ================= -->
+    <div id="modalRecordForm" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl border border-gray-100 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeRecordModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 id="modalRecordTitle" class="text-xl font-black text-gray-900 mb-4">Agregar Nuevo Registro</h3>
+            <form id="recordForm" onsubmit="saveRecordForm(event)" class="space-y-4">
+                <input type="hidden" id="editRecordId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Nombre Completo</label>
+                        <input type="text" id="formNombre" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Categoría Principal</label>
+                        <select id="formCatPrincipal" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs">
+                            <option value="Deportes">Deportes</option>
+                            <option value="Música">Música</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Disciplina</label>
+                        <input type="text" id="formDisciplina" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs" placeholder="Ej. Básquet / Violín">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Categoría de Participación</label>
+                        <input type="text" id="formCategoria" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs" placeholder="Ej. Sub-16 / Juvenil">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Campeonato / Evento</label>
+                        <input type="text" id="formCampeonato" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs" placeholder="Ej. Campeonato Nacional Interescolar">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Mérito Obtenido</label>
+                        <input type="text" id="formMerito" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs" placeholder="Ej. Medalla de Oro / Primer Puesto">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Nivel Educativo</label>
+                        <select id="formNivel" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs">
+                            <option value="Primaria">Primaria</option>
+                            <option value="Secundaria">Secundaria</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Grado</label>
+                        <input type="text" id="formGrado" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs" placeholder="Ej. 5°">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Sección</label>
+                        <input type="text" id="formSeccion" required class="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs" placeholder="Ej. A">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                    <button type="button" onclick="closeRecordModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl">Cancelar</button>
+                    <button type="submit" class="px-6 py-2 bg-primary text-white text-xs font-bold rounded-xl shadow">Guardar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- APPLICATION LOGIC SCRIPT -->
+    <script>
+        // Default Mock Database matching exact Excel fields
+        const defaultRecords = [
+            { id: "rec_1", Nombre: "Juan Pérez García", Disciplina: "Básquet", Categoría: "Sub-16", Campeonato: "Campeonato Nacional Interescolar", Mérito: "Primer Puesto", Grado: "5°", Sección: "A", Nivel: "Secundaria", "Categoría principal": "Deportes" },
+            { id: "rec_2", Nombre: "Juan Pérez García", Disciplina: "Atletismo", Categoría: "Libre", Campeonato: "Juegos Deportivos Regionales", Mérito: "Segundo Puesto", Grado: "5°", Sección: "A", Nivel: "Secundaria", "Categoría principal": "Deportes" },
+            { id: "rec_3", Nombre: "Juan Pérez García", Disciplina: "Violín", Categoría: "Solista Avanzado", Campeonato: "Concurso Nacional de Orquestas", Mérito: "Medalla de Oro", Grado: "5°", Sección: "A", Nivel: "Secundaria", "Categoría principal": "Música" },
+            { id: "rec_4", Nombre: "María Fernanda López", Disciplina: "Canto", Categoría: "Voz Juvenil", Campeonato: "Festival Artístico Regional", Mérito: "Primer Puesto", Grado: "4°", Sección: "B", Nivel: "Secundaria", "Categoría principal": "Música" },
+            { id: "rec_5", Nombre: "María Fernanda López", Disciplina: "Guitarra", Categoría: "Instrumental", Campeonato: "Concurso Interescolar de Cuerdas", Mérito: "Medalla de Plata", Grado: "4°", Sección: "B", Nivel: "Secundaria", "Categoría principal": "Música" },
+            { id: "rec_6", Nombre: "Carlos Quispe Mendoza", Disciplina: "Fútbol", Categoría: "Sub-14", Campeonato: "Copa Estrellas del Sur", Mérito: "Goleador del Torneo", Grado: "3°", Sección: "C", Nivel: "Secundaria", "Categoría principal": "Deportes" },
+            { id: "rec_7", Nombre: "Lucía Ramos Huamán", Disciplina: "Natación", Categoría: "Estilo Libre 100m", Campeonato: "Torneo Metropolitano de Natación", Mérito: "Medalla de Oro", Grado: "6°", Sección: "A", Nivel: "Primaria", "Categoría principal": "Deportes" },
+            { id: "rec_8", Nombre: "Lucía Ramos Huamán", Disciplina: "Piano", Categoría: "Clásico Infantil", Campeonato: "Certamen Pianístico Regional", Mérito: "Primer Puesto", Grado: "6°", Sección: "A", Nivel: "Primaria", "Categoría principal": "Música" },
+            { id: "rec_9", Nombre: "Diego Morales Silva", Disciplina: "Ajedrez", Categoría: "Sub-12", Campeonato: "Campeonato Escolar de Ajedrez", Mérito: "Campeón Absoluto", Grado: "2°", Sección: "B", Nivel: "Primaria", "Categoría principal": "Deportes" }
+        ];
+
+        // State variables
+        let records = [...defaultRecords];
+        let currentCategoryFilter = 'ALL';
+        let parsedExcelData = [];
+        let chartsInstance = { category: null, nivel: null, disciplines: null, grado: null, meritos: null, topStudents: null };
+
+        // Initialize application UI on load
+        window.onload = function() {
+            initFiltersDropdowns();
+            applyFilters();
+            updateStatistics();
+            if (typeof window.initFirebaseConnection === 'function') {
+                window.initFirebaseConnection();
+            }
+        };
+
+        // Refresh UI when Firebase or Admin mutates state
+        function refreshAllUI() {
+            initFiltersDropdowns();
+            applyFilters();
+            updateStatistics();
+            if (!document.getElementById('viewAdmin').classList.contains('hidden')) {
+                renderAdminTable();
+                initAdminCharts();
+            }
+        }
+
+        // Funciones para cargar y mostrar el PNG original exacto sin distorsión
+        function triggerLogoUpload() {
+            document.getElementById('logoUploadInput').click();
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const dataUrl = e.target.result;
+                applyCustomLogo(dataUrl);
+                if (typeof window.saveBrandingLogoToCloud === 'function') {
+                    await window.saveBrandingLogoToCloud(dataUrl);
+                }
+                showToast('Escudo oficial cargado en calidad original y sincronizado.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyCustomLogo(dataUrl) {
+            if (!dataUrl) return;
+            const imgHeader = document.getElementById('customLogoHeader');
+            const svgHeader = document.getElementById('svgLogoHeader');
+            const imgFooter = document.getElementById('customLogoFooter');
+            const svgFooter = document.getElementById('svgLogoFooter');
+
+            if (imgHeader && svgHeader) {
+                imgHeader.src = dataUrl;
+                imgHeader.classList.remove('hidden');
+                svgHeader.classList.add('hidden');
+            }
+            if (imgFooter && svgFooter) {
+                imgFooter.src = dataUrl;
+                imgFooter.classList.remove('hidden');
+                svgFooter.classList.add('hidden');
+            }
+        }
+
+        // Toast notification helper
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-2xl text-xs font-bold text-white shadow-lg pointer-events-auto transition transform translate-y-2 opacity-0 flex items-center gap-2 ${type === 'success' ? 'bg-emerald-600' : 'bg-red-600'}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-y-2', 'opacity-0'); }, 50);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // View Switcher
+        function switchView(viewName) {
+            document.getElementById('viewPublic').classList.add('hidden');
+            document.getElementById('viewStudentDetail').classList.add('hidden');
+            document.getElementById('viewAdmin').classList.add('hidden');
+
+            if (viewName === 'public') {
+                document.getElementById('viewPublic').classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (viewName === 'admin') {
+                document.getElementById('viewAdmin').classList.remove('hidden');
+                renderAdminTable();
+                initAdminCharts();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Check Admin Auth
+        let isAdminAuthenticated = false;
+        function checkAdminAccess() {
+            if (isAdminAuthenticated) {
+                switchView('admin');
+            } else {
+                document.getElementById('modalAdminLogin').classList.remove('hidden');
+            }
+        }
+
+        function closeAdminLogin() {
+            document.getElementById('modalAdminLogin').classList.add('hidden');
+        }
+
+        function verifyAdminLogin() {
+            const pass = (document.getElementById('adminPasswordInput').value || '').trim();
+            const validPasswords = ['admin2026', 'admin123', 'santaursula', 'santaursula2026'];
+            if (validPasswords.includes(pass)) {
+                isAdminAuthenticated = true;
+                closeAdminLogin();
+                document.getElementById('adminPasswordInput').value = '';
+                switchView('admin');
+                showToast('Acceso administrativo concedido exitosamente.');
+            } else {
+                showToast('Contraseña incorrecta. Verifique sus credenciales.', 'error');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            switchView('public');
+            showToast('Sesión de administrador cerrada.');
+        }
+
+        // Firebase Modal Helpers
+        function openFirebaseConfigModal() {
+            document.getElementById('modalFirebaseConfig').classList.remove('hidden');
+            if (typeof window.refreshFirebaseModalInfo === 'function') {
+                window.refreshFirebaseModalInfo();
+            }
+        }
+
+        function closeFirebaseConfigModal() {
+            document.getElementById('modalFirebaseConfig').classList.add('hidden');
+        }
+
+        function copyFirebaseSnippet() {
+            const text = document.getElementById('firebaseCodeSnippet').innerText;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Código de enlace y reglas de Firebase copiados al portapapeles.');
+        }
+
+        // Group records by student to form unique profiles
+        function normalizeText(str) {
+            return String(str || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+        }
+
+        function normalizeMainCategory(catVal, discVal) {
+            const norm = normalizeText(catVal);
+            if (norm.includes('mus') || norm.includes('art') || norm.includes('coro') || norm.includes('banda') || norm.includes('orquest')) {
+                return 'Música';
+            }
+            if (norm.includes('dep')) {
+                return 'Deportes';
+            }
+            const discNorm = normalizeText(discVal);
+            const musicKeywords = ['canto', 'piano', 'violin', 'guitarra', 'banda', 'orquestina', 'orquesta', 'flauta', 'percusion', 'bateria', 'coro', 'musica', 'trompeta', 'saxofon', 'cajon', 'charango', 'arpa'];
+            if (musicKeywords.some(k => discNorm.includes(k))) {
+                return 'Música';
+            }
+            return 'Deportes';
+        }
+
+        function getGroupedStudents() {
+            const studentMap = {};
+            records.forEach(r => {
+                const rawName = String(r.Nombre || '').trim();
+                const key = normalizeText(rawName);
+                if (!key) return;
+                const mainCat = normalizeMainCategory(r['Categoría principal'], r.Disciplina);
+                if (!studentMap[key]) {
+                    studentMap[key] = {
+                        Nombre: rawName,
+                        Grado: r.Grado || '-',
+                        Sección: r.Sección || '-',
+                        Nivel: r.Nivel || '-',
+                        achievements: [],
+                        categoriesSet: new Set()
+                    };
+                }
+                studentMap[key].achievements.push({
+                    ...r,
+                    "Categoría principal": mainCat
+                });
+                studentMap[key].categoriesSet.add(mainCat);
+            });
+
+            return Object.values(studentMap).map(s => ({
+                ...s,
+                categories: Array.from(s.categoriesSet),
+                totalLogros: s.achievements.length
+            }));
+        }
+
+        // Update Statistics Counters
+        function updateStatistics() {
+            const students = getGroupedStudents();
+            const totalStudents = students.length;
+            const totalAchievements = records.length;
+            const sportsCount = records.filter(r => normalizeMainCategory(r['Categoría principal'], r.Disciplina) === 'Deportes').length;
+            const musicCount = records.filter(r => normalizeMainCategory(r['Categoría principal'], r.Disciplina) === 'Música').length;
+            
+            const disciplinesSet = new Set(records.map(r => (r.Disciplina || '').trim()).filter(Boolean));
+
+            document.getElementById('statStudents').innerText = totalStudents;
+            document.getElementById('statAchievements').innerText = totalAchievements;
+            document.getElementById('statSports').innerText = sportsCount;
+            document.getElementById('statMusic').innerText = musicCount;
+            document.getElementById('statDisciplines').innerText = disciplinesSet.size;
+
+            document.getElementById('badgeCountALL').innerText = totalStudents;
+            document.getElementById('badgeCountDeportes').innerText = students.filter(s => s.categories.includes('Deportes')).length;
+            document.getElementById('badgeCountMusica').innerText = students.filter(s => s.categories.includes('Música')).length;
+        }
+
+        // Dynamic Secondary Filter Dropdowns (hides zero-result options based on active selections)
+        function initFiltersDropdowns() {
+            const filterDefs = [
+                { id: 'filterDisciplina', field: 'Disciplina', label: 'Todas' },
+                { id: 'filterNivel', field: 'Nivel', label: 'Todos' },
+                { id: 'filterGrado', field: 'Grado', label: 'Todos' },
+                { id: 'filterSeccion', field: 'Sección', label: 'Todas' }
+            ];
+
+            const currentSelections = {};
+            filterDefs.forEach(def => {
+                const el = document.getElementById(def.id);
+                currentSelections[def.field] = el ? el.value : '';
+            });
+
+            filterDefs.forEach(targetDef => {
+                const sel = document.getElementById(targetDef.id);
+                if (!sel) return;
+                const prevVal = currentSelections[targetDef.field];
+
+                // Filter records matching main category and all OTHER active secondary filters
+                const compatibleRecords = records.filter(r => {
+                    const mainCat = normalizeMainCategory(r['Categoría principal'], r.Disciplina);
+                    if (currentCategoryFilter !== 'ALL' && mainCat !== currentCategoryFilter) return false;
+                    for (const otherDef of filterDefs) {
+                        if (otherDef.field === targetDef.field) continue;
+                        const activeVal = currentSelections[otherDef.field];
+                        if (activeVal && String(r[otherDef.field] || '').trim() !== activeVal) return false;
+                    }
+                    return true;
+                });
+
+                const uniqueValues = Array.from(new Set(compatibleRecords.map(r => String(r[targetDef.field] || '').trim()).filter(Boolean))).sort();
+                sel.innerHTML = `<option value="">${targetDef.label}</option>`;
+                uniqueValues.forEach(val => {
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = val;
+                    if (val === prevVal) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            });
+        }
+
+        function onSecondaryFilterChange() {
+            initFiltersDropdowns();
+            applyFilters();
+        }
+
+        function setCategoryFilter(cat) {
+            currentCategoryFilter = cat;
+            document.getElementById('catCardALL').className = `p-5 rounded-2xl border-2 transition-all flex items-center justify-between shadow-sm bg-white ${cat === 'ALL' ? 'border-primary ring-2 ring-primary/20' : 'border-gray-200 hover:border-primary'}`;
+            document.getElementById('catCardDeportes').className = `p-5 rounded-2xl border-2 transition-all flex items-center justify-between shadow-sm bg-white ${cat === 'Deportes' ? 'border-turquesa ring-2 ring-turquesa/20' : 'border-gray-200 hover:border-turquesa'}`;
+            document.getElementById('catCardMusica').className = `p-5 rounded-2xl border-2 transition-all flex items-center justify-between shadow-sm bg-white ${cat === 'Música' ? 'border-secondary ring-2 ring-secondary/20' : 'border-gray-200 hover:border-secondary'}`;
+            initFiltersDropdowns();
+            applyFilters();
+        }
+
+        function resetAllFilters() {
+            currentCategoryFilter = 'ALL';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterDisciplina').value = '';
+            document.getElementById('filterNivel').value = '';
+            document.getElementById('filterGrado').value = '';
+            document.getElementById('filterSeccion').value = '';
+            setCategoryFilter('ALL');
+        }
+
+        // Apply Filters & Render Cards
+        function applyFilters() {
+            const query = normalizeText(document.getElementById('searchInput').value || '');
+            const fDisc = document.getElementById('filterDisciplina').value;
+            const fNivel = document.getElementById('filterNivel').value;
+            const fGrado = document.getElementById('filterGrado').value;
+            const fSecc = document.getElementById('filterSeccion').value;
+
+            const students = getGroupedStudents();
+            const filtered = students.filter(s => {
+                if (currentCategoryFilter !== 'ALL') {
+                    if (!s.categories.includes(currentCategoryFilter)) return false;
+                }
+
+                if (query) {
+                    const matchName = normalizeText(s.Nombre).includes(query);
+                    const matchAch = s.achievements.some(a => 
+                        normalizeText(a.Disciplina).includes(query) || 
+                        normalizeText(a.Campeonato).includes(query) ||
+                        normalizeText(a.Mérito).includes(query) ||
+                        normalizeText(a.Categoría).includes(query)
+                    );
+                    if (!matchName && !matchAch) return false;
+                }
+
+                return s.achievements.some(a => {
+                    if (currentCategoryFilter !== 'ALL' && a['Categoría principal'] !== currentCategoryFilter) return false;
+                    if (fDisc && String(a.Disciplina || '').trim() !== fDisc) return false;
+                    if (fNivel && String(a.Nivel || '').trim() !== fNivel) return false;
+                    if (fGrado && String(a.Grado || '').trim() !== fGrado) return false;
+                    if (fSecc && String(a.Sección || '').trim() !== fSecc) return false;
+                    return true;
+                });
+            });
+
+            document.getElementById('resultsCount').innerText = filtered.length;
+            renderStudentsGrid(filtered);
+        }
+
+        // Render Student Cards with Merits & Achievements preview in Gallery
+        function renderStudentsGrid(students) {
+            const grid = document.getElementById('studentsGrid');
+            const emptyState = document.getElementById('emptyState');
+            grid.innerHTML = '';
+
+            if (students.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            students.forEach(s => {
+                const initials = s.Nombre.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
+                
+                let catBadgesHTML = '';
+                s.categories.forEach(c => {
+                    const isDeporte = c === 'Deportes';
+                    catBadgesHTML += `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${isDeporte ? 'bg-turquesa/20 text-teal-800 border border-turquesa/30' : 'bg-secondary/20 text-secondary border border-secondary/30'}"><i class="fa-solid ${isDeporte ? 'fa-medal' : 'fa-music'} mr-1"></i>${c}</span>`;
+                });
+
+                let achievementsPreviewHTML = '';
+                s.achievements.forEach(a => {
+                    const isDeporte = a['Categoría principal'] === 'Deportes';
+                    achievementsPreviewHTML += `
+                        <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-100 flex flex-col gap-1 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-gray-800 flex items-center gap-1.5">
+                                    <i class="fa-solid ${isDeporte ? 'fa-trophy text-teal-600' : 'fa-music text-secondary'} text-[11px]"></i>
+                                    ${a.Disciplina || 'Disciplina'}
+                                    ${a.Categoría ? `<span class="text-[10px] font-normal text-gray-500">(${a.Categoría})</span>` : ''}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-accent/30 text-amber-900 border border-accent shrink-0 flex items-center gap-1">
+                                    <i class="fa-solid fa-award text-amber-600"></i> ${a.Mérito || 'Reconocimiento'}
+                                </span>
+                            </div>
+                            <div class="text-[11px] text-gray-500 truncate" title="${a.Campeonato || ''}">
+                                ${a.Campeonato || 'Evento Institucional'}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition flex flex-col justify-between group relative overflow-hidden";
+                card.innerHTML = `
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-bl-full pointer-events-none group-hover:scale-125 transition"></div>
+                    <div>
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="w-14 h-14 rounded-2xl bg-primary text-white font-extrabold text-lg flex items-center justify-center shadow border-2 border-turquesa flex-shrink-0">
+                                ${initials}
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-bold text-gray-900 text-base truncate group-hover:text-primary transition" title="${s.Nombre}">${s.Nombre}</h3>
+                                <p class="text-xs text-gray-500 font-medium mt-0.5">
+                                    <i class="fa-solid fa-graduation-cap mr-1 text-primary"></i> ${s.Nivel} • Grado: <strong>${s.Grado}</strong> • Secc: <strong>${s.Sección}</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
+                            <div class="flex flex-wrap gap-1.5">
+                                ${catBadgesHTML}
+                            </div>
+                            <span class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">
+                                ${s.totalLogros} ${s.totalLogros === 1 ? 'logro' : 'logros'}
+                            </span>
+                        </div>
+
+                        <div class="space-y-2 mb-4 max-h-44 overflow-y-auto pr-1">
+                            ${achievementsPreviewHTML}
+                        </div>
+                    </div>
+                    <button onclick="openStudentDetail('${encodeURIComponent(s.Nombre)}')" class="w-full py-2.5 bg-primary hover:bg-[#1f4a2c] text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trophy text-accent"></i> VER LOGROS (${s.totalLogros})
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Open Individual Student Detail View
+        function openStudentDetail(encodedName) {
+            const name = decodeURIComponent(encodedName);
+            const students = getGroupedStudents();
+            const s = students.find(item => normalizeText(item.Nombre) === normalizeText(name));
+            if (!s) return;
+
+            document.getElementById('viewPublic').classList.add('hidden');
+            document.getElementById('viewStudentDetail').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const initials = s.Nombre.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
+            document.getElementById('detailAvatar').innerText = initials;
+            document.getElementById('detailNombre').innerText = s.Nombre;
+            document.getElementById('detailGrado').innerText = s.Grado;
+            document.getElementById('detailSeccion').innerText = s.Sección;
+            document.getElementById('detailNivelBadge').innerText = s.Nivel;
+            document.getElementById('detailTotalLogros').innerText = s.totalLogros;
+
+            const catBadgesContainer = document.getElementById('detailCategoriesBadges');
+            catBadgesContainer.innerHTML = '';
+            s.categories.forEach(c => {
+                const isDeporte = c === 'Deportes';
+                catBadgesContainer.innerHTML += `<span class="px-3 py-1 rounded-full text-xs font-bold ${isDeporte ? 'bg-turquesa/25 text-teal-800' : 'bg-secondary/20 text-secondary'}">${c}</span>`;
+            });
+
+            const deportesList = s.achievements.filter(a => a['Categoría principal'] === 'Deportes');
+            const musicaList = s.achievements.filter(a => a['Categoría principal'] === 'Música');
+
+            const secDeportes = document.getElementById('sectionDeportesContainer');
+            const listDeportes = document.getElementById('listDeportesLogros');
+            if (deportesList.length > 0) {
+                secDeportes.classList.remove('hidden');
+                listDeportes.innerHTML = '';
+                deportesList.forEach(a => {
+                    listDeportes.innerHTML += createAchievementCardHTML(a, 'deporte');
+                });
+            } else {
+                secDeportes.classList.add('hidden');
+            }
+
+            const secMusica = document.getElementById('sectionMusicaContainer');
+            const listMusica = document.getElementById('listMusicaLogros');
+            if (musicaList.length > 0) {
+                secMusica.classList.remove('hidden');
+                listMusica.innerHTML = '';
+                musicaList.forEach(a => {
+                    listMusica.innerHTML += createAchievementCardHTML(a, 'musica');
+                });
+            } else {
+                secMusica.classList.add('hidden');
+            }
+        }
+
+        function createAchievementCardHTML(a, type) {
+            const iconClass = type === 'deporte' ? 'text-teal-700 bg-turquesa/20' : 'text-secondary bg-secondary/20';
+            return `
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200 flex items-start gap-4 hover:border-primary/40 transition">
+                    <div class="w-12 h-12 rounded-xl ${iconClass} flex items-center justify-center text-lg font-bold flex-shrink-0">
+                        <i class="fa-solid ${type === 'deporte' ? 'fa-medal' : 'fa-music'}"></i>
+                    </div>
+                    <div class="space-y-2 w-full">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-primary/10 text-primary uppercase tracking-wide">
+                                ${a.Disciplina || 'Sin disciplina'}
+                            </span>
+                            <span class="text-xs font-black text-amber-900 bg-accent/40 px-3 py-1 rounded-full border border-accent shadow-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-trophy text-amber-600"></i> Mérito: ${a.Mérito || 'Reconocimiento'}
+                            </span>
+                        </div>
+                        <div class="pt-1">
+                            <span class="text-[11px] font-bold text-gray-400 uppercase block">Campeonato / Evento</span>
+                            <h4 class="font-bold text-gray-900 text-sm">${a.Campeonato || 'No especificado'}</h4>
+                        </div>
+                        <div class="flex flex-wrap gap-4 pt-1 border-t border-gray-100 text-xs text-gray-600">
+                            <div>Categoría: <strong class="text-gray-800">${a.Categoría || 'General'}</strong></div>
+                            <div>Grado y Sección: <strong class="text-gray-800">${a.Grado || '-'} "${a.Sección || '-'}" (${a.Nivel || '-'})</strong></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function backToGallery() {
+            document.getElementById('viewStudentDetail').classList.add('hidden');
+            document.getElementById('viewPublic').classList.remove('hidden');
+        }
+
+        // ================= EXCEL TEMPLATE & FLEXIBLE PARSER =================
+        function downloadExcelTemplate() {
+            const templateData = [
+                {
+                    Nombre: "Juan Pérez García",
+                    Disciplina: "Básquet",
+                    Categoría: "Sub-16",
+                    Campeonato: "Campeonato Nacional Interescolar",
+                    Mérito: "Primer Puesto",
+                    Grado: "5°",
+                    Sección: "A",
+                    Nivel: "Secundaria",
+                    "Categoría principal": "Deportes"
+                },
+                {
+                    Nombre: "María Fernanda López",
+                    Disciplina: "Violín",
+                    Categoría: "Solista",
+                    Campeonato: "Concurso Regional de Música",
+                    Mérito: "Medalla de Oro",
+                    Grado: "4°",
+                    Sección: "B",
+                    Nivel: "Secundaria",
+                    "Categoría principal": "Música"
+                }
+            ];
+
+            const ws = XLSX.utils.json_to_sheet(templateData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Logros_Estudiantes");
+            XLSX.writeFile(wb, "Plantilla_Logros_Estudiantes.xlsx");
+            showToast('Plantilla Excel descargada correctamente.');
+        }
+
+        function exportCurrentDataToExcel() {
+            const exportRows = records.map(r => ({
+                Nombre: r.Nombre,
+                Disciplina: r.Disciplina,
+                Categoría: r.Categoría,
+                Campeonato: r.Campeonato,
+                Mérito: r.Mérito,
+                Grado: r.Grado,
+                Sección: r.Sección,
+                Nivel: r.Nivel,
+                "Categoría principal": r["Categoría principal"]
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Base_Logros");
+            XLSX.writeFile(wb, "Base_Datos_Logros_Exportada.xlsx");
+            showToast('Base de datos exportada a Excel exitosamente.');
+        }
+
+        function getRowField(row, possibleNames, fallback = '') {
+            const keys = Object.keys(row);
+            for (const target of possibleNames) {
+                const normTarget = normalizeText(target);
+                const foundKey = keys.find(k => normalizeText(k) === normTarget);
+                if (foundKey !== undefined && String(row[foundKey]).trim() !== '') {
+                    return String(row[foundKey]).trim();
+                }
+            }
+            for (const target of possibleNames) {
+                const normTarget = normalizeText(target);
+                const foundKey = keys.find(k => normalizeText(k).includes(normTarget));
+                if (foundKey !== undefined && String(row[foundKey]).trim() !== '') {
+                    return String(row[foundKey]).trim();
+                }
+            }
+            return fallback;
+        }
+
+        function handleExcelFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileNameLabel').innerText = file.name;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    let allRows = [];
+                    workbook.SheetNames.forEach(sheetName => {
+                        const worksheet = workbook.Sheets[sheetName];
+                        const sheetJson = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                        if (sheetJson.length > 0) {
+                            allRows = allRows.concat(sheetJson);
+                        }
+                    });
+
+                    if (allRows.length === 0) {
+                        showToast('El archivo Excel está vacío o no tiene registros válidos.', 'error');
+                        return;
+                    }
+
+                    const validRawRows = allRows.filter(row => {
+                        const vals = Object.values(row).map(v => String(v).trim()).filter(Boolean);
+                        return vals.length >= 2;
+                    });
+
+                    parsedExcelData = validRawRows.map((row, idx) => {
+                        const nombre = getRowField(row, ['Nombre', 'Nombres', 'Estudiante', 'Alumno', 'Apellidos y Nombres', 'Nombre Completo'], '');
+                        const apellidos = getRowField(row, ['Apellidos', 'Apellido'], '');
+                        const fullNombre = (apellidos && !normalizeText(nombre).includes(normalizeText(apellidos))) 
+                            ? `${nombre} ${apellidos}`.trim() 
+                            : (nombre || `Estudiante ${idx + 1}`);
+
+                        const disciplina = getRowField(row, ['Disciplina', 'Deporte', 'Instrumento', 'Actividad', 'Especialidad'], 'General');
+                        const categoria = getRowField(row, ['Categoría', 'Categoria', 'Categoría específica', 'Subcategoria', 'División'], 'General');
+                        const campeonato = getRowField(row, ['Campeonato', 'Evento', 'Concurso', 'Torneo', 'Competencia'], 'Evento Institucional');
+                        const merito = getRowField(row, ['Mérito', 'Merito', 'Reconocimiento', 'Puesto', 'Logro', 'Premio', 'Medalla', 'Resultado'], 'Destacado');
+                        const grado = getRowField(row, ['Grado', 'Año', 'Curso'], '-');
+                        const seccion = getRowField(row, ['Sección', 'Seccion', 'Aula'], '-');
+                        const nivel = getRowField(row, ['Nivel', 'Nivel educativo', 'Etapa'], 'Secundaria');
+                        const rawCatPrincipal = getRowField(row, ['Categoría principal', 'Categoria principal', 'Área', 'Area', 'Tipo', 'Rubro'], '');
+                        const catPrincipal = normalizeMainCategory(rawCatPrincipal, disciplina);
+
+                        // Deterministic ID based on unique achievement attributes to avoid duplicate creation
+                        const uniqueRaw = `${normalizeText(fullNombre)}_${normalizeText(disciplina)}_${normalizeText(categoria)}_${normalizeText(campeonato)}_${normalizeText(merito)}_${idx}`;
+                        const cleanId = 'ach_' + uniqueRaw.replace(/[^a-z0-9_]/g, '').slice(0, 80);
+
+                        return {
+                            id: cleanId,
+                            Nombre: fullNombre,
+                            Disciplina: disciplina,
+                            Categoría: categoria,
+                            Campeonato: campeonato,
+                            Mérito: merito,
+                            Grado: grado,
+                            Sección: seccion,
+                            Nivel: nivel,
+                            "Categoría principal": catPrincipal
+                        };
+                    });
+
+                    document.getElementById('previewCount').innerText = parsedExcelData.length;
+                    const tbody = document.getElementById('previewTableBody');
+                    tbody.innerHTML = '';
+                    parsedExcelData.forEach((r, i) => {
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-gray-50">
+                                <td class="p-3 text-gray-400 font-mono">${i + 1}</td>
+                                <td class="p-3 font-bold text-gray-900">${r.Nombre}</td>
+                                <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r["Categoría principal"] === 'Deportes' ? 'bg-turquesa/20 text-teal-800' : 'bg-secondary/20 text-secondary'}">${r["Categoría principal"]}</span></td>
+                                <td class="p-3">${r.Disciplina}</td>
+                                <td class="p-3">${r.Categoría}</td>
+                                <td class="p-3">${r.Campeonato}</td>
+                                <td class="p-3 font-bold text-amber-700">${r.Mérito}</td>
+                                <td class="p-3">${r.Grado} ${r.Sección}</td>
+                                <td class="p-3">${r.Nivel}</td>
+                            </tr>
+                        `;
+                    });
+
+                    document.getElementById('importPreviewContainer').classList.remove('hidden');
+                    const btnProc = document.getElementById('btnProcessExcel');
+                    btnProc.disabled = false;
+                    btnProc.className = "w-full md:w-auto px-6 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow transition cursor-pointer flex items-center justify-center gap-2";
+                    showToast(`Se leyeron ${parsedExcelData.length} registros válidos del archivo Excel.`);
+
+                } catch (err) {
+                    console.error(err);
+                    showToast('Error al procesar el archivo Excel. Verifique el formato.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function confirmImport() {
+            processUploadedExcel();
+        }
+
+        async function processUploadedExcel() {
+            if (parsedExcelData.length === 0) return;
+            document.getElementById('importPreviewContainer').classList.add('hidden');
+            records = [...parsedExcelData];
+            resetAllFilters();
+            refreshAllUI();
+
+            if (typeof window.replaceAllAchievementsInCloud === 'function') {
+                await window.replaceAllAchievementsInCloud(records);
+            }
+
+            const uniqueStudentsCount = getGroupedStudents().length;
+            showToast(`¡Importación exitosa! ${records.length} logros agrupados en ${uniqueStudentsCount} estudiantes.`);
+            parsedExcelData = [];
+            document.getElementById('fileNameLabel').innerText = "Seleccionar archivo Excel (.xlsx, .xls)";
+            document.getElementById('excelFileInput').value = "";
+            const btnProc = document.getElementById('btnProcessExcel');
+            btnProc.disabled = true;
+            btnProc.className = "w-full md:w-auto px-6 py-4 bg-gray-300 text-gray-500 font-bold rounded-2xl shadow transition cursor-not-allowed flex items-center justify-center gap-2";
+        }
+
+        function cancelImport() {
+            parsedExcelData = [];
+            document.getElementById('importPreviewContainer').classList.add('hidden');
+            document.getElementById('fileNameLabel').innerText = "Seleccionar archivo Excel (.xlsx, .xls)";
+            document.getElementById('excelFileInput').value = "";
+            showToast('Importación cancelada.');
+        }
+
+        // ================= ADMIN CRUD & TABLE =================
+        function renderAdminTable() {
+            const query = (document.getElementById('adminSearchInput').value || '').toLowerCase();
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = '';
+
+            const filtered = records.filter(r => 
+                (r.Nombre || '').toLowerCase().includes(query) || 
+                (r.Disciplina || '').toLowerCase().includes(query) ||
+                (r.Campeonato || '').toLowerCase().includes(query)
+            );
+
+            filtered.forEach((r) => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 font-bold text-gray-900">${r.Nombre}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r["Categoría principal"] === 'Deportes' ? 'bg-turquesa/20 text-teal-800' : 'bg-secondary/20 text-secondary'}">${r["Categoría principal"]}</span></td>
+                        <td class="p-3">${r.Disciplina}</td>
+                        <td class="p-3">${r.Campeonato}</td>
+                        <td class="p-3 font-semibold text-amber-600">${r.Mérito}</td>
+                        <td class="p-3">${r.Grado} ${r.Sección} (${r.Nivel})</td>
+                        <td class="p-3 text-right space-x-2">
+                            <button onclick="openEditRecordModal('${r.id}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-lg font-bold text-xs"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteRecord('${r.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg font-bold text-xs"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openAddRecordModal() {
+            document.getElementById('modalRecordTitle').innerText = "Agregar Nuevo Registro";
+            document.getElementById('editRecordId').value = '';
+            document.getElementById('recordForm').reset();
+            document.getElementById('modalRecordForm').classList.remove('hidden');
+        }
+
+        function openEditRecordModal(id) {
+            const r = records.find(item => item.id === id);
+            if (!r) return;
+            document.getElementById('modalRecordTitle').innerText = "Editar Registro de Logro";
+            document.getElementById('editRecordId').value = r.id;
+            document.getElementById('formNombre').value = r.Nombre || '';
+            document.getElementById('formCatPrincipal').value = r["Categoría principal"] || 'Deportes';
+            document.getElementById('formDisciplina').value = r.Disciplina || '';
+            document.getElementById('formCategoria').value = r.Categoría || '';
+            document.getElementById('formCampeonato').value = r.Campeonato || '';
+            document.getElementById('formMerito').value = r.Mérito || '';
+            document.getElementById('formNivel').value = r.Nivel || 'Secundaria';
+            document.getElementById('formGrado').value = r.Grado || '';
+            document.getElementById('formSeccion').value = r.Sección || '';
+            document.getElementById('modalRecordForm').classList.remove('hidden');
+        }
+
+        function closeRecordModal() {
+            document.getElementById('modalRecordForm').classList.add('hidden');
+        }
+
+        async function saveRecordForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('editRecordId').value;
+            const newObj = {
+                id: id ? id : 'rec_' + Date.now(),
+                Nombre: document.getElementById('formNombre').value.trim(),
+                "Categoría principal": document.getElementById('formCatPrincipal').value,
+                Disciplina: document.getElementById('formDisciplina').value.trim(),
+                Categoría: document.getElementById('formCategoria').value.trim(),
+                Campeonato: document.getElementById('formCampeonato').value.trim(),
+                Mérito: document.getElementById('formMerito').value.trim(),
+                Nivel: document.getElementById('formNivel').value,
+                Grado: document.getElementById('formGrado').value.trim(),
+                Sección: document.getElementById('formSeccion').value.trim()
+            };
+
+            if (id) {
+                const idx = records.findIndex(item => item.id === id);
+                if (idx !== -1) records[idx] = newObj;
+                showToast('Registro actualizado exitosamente.');
+            } else {
+                records.unshift(newObj);
+                showToast('Nuevo registro agregado exitosamente.');
+            }
+
+            closeRecordModal();
+            refreshAllUI();
+            if (typeof window.saveSingleAchievementToCloud === 'function') {
+                await window.saveSingleAchievementToCloud(newObj);
+            }
+        }
+
+        async function deleteRecord(id) {
+            records = records.filter(item => item.id !== id);
+            refreshAllUI();
+            if (typeof window.deleteSingleAchievementFromCloud === 'function') {
+                await window.deleteSingleAchievementFromCloud(id);
+            }
+            showToast('Registro eliminado correctamente.');
+        }
+
+        // ================= ADMIN CHARTS (6 Complete Dashboard Charts) =================
+        function initAdminCharts() {
+            const students = getGroupedStudents();
+
+            // 1. Estudiantes por Categoría Principal
+            const sportsStudents = students.filter(s => s.categories.includes('Deportes')).length;
+            const musicStudents = students.filter(s => s.categories.includes('Música')).length;
+
+            if (chartsInstance.category) chartsInstance.category.destroy();
+            chartsInstance.category = new Chart(document.getElementById('chartCategory').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Deportes', 'Música'],
+                    datasets: [{ data: [sportsStudents, musicStudents], backgroundColor: ['#00CFB4', '#F87C56'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // 2. Logros por Nivel Educativo
+            const primariaCount = records.filter(r => normalizeText(r.Nivel).includes('prim')).length;
+            const secundariaCount = records.filter(r => normalizeText(r.Nivel).includes('sec')).length;
+
+            if (chartsInstance.nivel) chartsInstance.nivel.destroy();
+            chartsInstance.nivel = new Chart(document.getElementById('chartNivel').getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: ['Primaria', 'Secundaria'],
+                    datasets: [{ data: [primariaCount, secundariaCount], backgroundColor: ['#FFC658', '#275D38'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // 3. Cantidad de estudiantes únicos por disciplina
+            const discStudentMap = {};
+            records.forEach(r => {
+                const d = (r.Disciplina || 'General').trim();
+                const sKey = normalizeText(r.Nombre);
+                if (!discStudentMap[d]) discStudentMap[d] = new Set();
+                discStudentMap[d].add(sKey);
+            });
+            const sortedDisc = Object.entries(discStudentMap).map(([k, set]) => [k, set.size]).sort((a,b) => b[1] - a[1]).slice(0, 6);
+
+            if (chartsInstance.disciplines) chartsInstance.disciplines.destroy();
+            chartsInstance.disciplines = new Chart(document.getElementById('chartDisciplines').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: sortedDisc.map(item => item[0]),
+                    datasets: [{ label: 'Estudiantes', data: sortedDisc.map(item => item[1]), backgroundColor: '#00CFB4', borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // 4. Logros por Grado
+            const gradoCounts = {};
+            records.forEach(r => {
+                const g = (r.Grado || '-').trim();
+                gradoCounts[g] = (gradoCounts[g] || 0) + 1;
+            });
+            const sortedGrado = Object.entries(gradoCounts).sort((a,b) => a[0].localeCompare(b[0]));
+
+            if (chartsInstance.grado) chartsInstance.grado.destroy();
+            chartsInstance.grado = new Chart(document.getElementById('chartGrado').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: sortedGrado.map(i => i[0]),
+                    datasets: [{ label: 'Logros', data: sortedGrado.map(i => i[1]), backgroundColor: '#275D38', borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // 5. Distribución de Méritos
+            const meritoCounts = {};
+            records.forEach(r => {
+                const m = (r.Mérito || 'Reconocimiento').trim();
+                meritoCounts[m] = (meritoCounts[m] || 0) + 1;
+            });
+            const sortedMerito = Object.entries(meritoCounts).sort((a,b) => b[1] - a[1]).slice(0, 5);
+
+            if (chartsInstance.meritos) chartsInstance.meritos.destroy();
+            chartsInstance.meritos = new Chart(document.getElementById('chartMeritos').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: sortedMerito.map(i => i[0]),
+                    datasets: [{ data: sortedMerito.map(i => i[1]), backgroundColor: ['#FFC658', '#F87C56', '#C5B4E3', '#00CFB4', '#275D38'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // 6. Top Estudiantes con mayor cantidad de reconocimientos
+            const topStudents = [...students].sort((a,b) => b.totalLogros - a.totalLogros).slice(0, 5);
+
+            if (chartsInstance.topStudents) chartsInstance.topStudents.destroy();
+            chartsInstance.topStudents = new Chart(document.getElementById('chartTopStudents').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: topStudents.map(s => s.Nombre.split(' ').slice(0, 2).join(' ')),
+                    datasets: [{ label: 'Logros', data: topStudents.map(s => s.totalLogros), backgroundColor: '#F87C56', borderRadius: 6 }]
+                },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+    </script>
+
+    <!-- ================= FIREBASE MODULAR SDK v11 INTEGRATION ================= -->
+    <script type="module">
+        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let app = null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeAchievements = null;
+        let unsubscribeBranding = null;
+        let customRuntimeConfig = null;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'santa-ursula-logros';
+
+        function updateCloudBadge(status, message) {
+            const dot = document.getElementById('cloudStatusDot');
+            const text = document.getElementById('cloudStatusText');
+            if (!dot || !text) return;
+
+            if (status === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.innerText = message || 'Firebase Cloud Activo';
+            } else if (status === 'connecting') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.innerText = message || 'Conectando Firebase...';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-gray-300';
+                text.innerText = message || 'Modo Local (Sin Nube)';
+            }
+            window.refreshFirebaseModalInfo();
+        }
+
+        window.refreshFirebaseModalInfo = function() {
+            const statusEl = document.getElementById('fbModalStatusText');
+            const uidEl = document.getElementById('fbModalUidText');
+            if (!statusEl || !uidEl) return;
+
+            if (db && currentUser) {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Conectado en tiempo real a Cloud Firestore (App ID: ${appId})`;
+                uidEl.innerText = `UID de sesión autenticada: ${currentUser.uid}`;
+            } else {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Operando en memoria local — Configura o conecta Firebase para sincronizar`;
+                uidEl.innerText = `Ruta reservada: /artifacts/${appId}/public/data/achievements`;
+            }
+        };
+
+        window.initFirebaseConnection = async function(overrideConfig = null) {
+            try {
+                updateCloudBadge('connecting', 'Sincronizando Firebase...');
+                let firebaseConfig = overrideConfig || customRuntimeConfig;
+
+                if (!firebaseConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                }
+
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    updateCloudBadge('local', 'Modo Local');
+                    return;
+                }
+
+                app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // RULE 3: Authenticate FIRST before any Firestore query
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        updateCloudBadge('connected', 'Firebase Sincronizado');
+                        startRealtimeListeners();
+                    } else {
+                        updateCloudBadge('local', 'Sin Autenticación');
+                    }
+                });
+            } catch (err) {
+                console.error("Error al inicializar Firebase:", err);
+                updateCloudBadge('local', 'Modo Local');
+            }
+        };
+
+        function startRealtimeListeners() {
+            if (!currentUser || !db) return;
+
+            if (unsubscribeAchievements) unsubscribeAchievements();
+            if (unsubscribeBranding) unsubscribeBranding();
+
+            // RULE 1: Strict Path /artifacts/{appId}/public/data/achievements
+            const achievementsCol = collection(db, 'artifacts', appId, 'public', 'data', 'achievements');
+            unsubscribeAchievements = onSnapshot(
+                achievementsCol,
+                async (snapshot) => {
+                    if (snapshot.empty) {
+                        // Seed default initial achievements into Firestore on first empty database
+                        await window.replaceAllAchievementsInCloud(records);
+                        return;
+                    }
+                    const cloudDocs = [];
+                    snapshot.forEach(docSnap => {
+                        cloudDocs.push({ ...docSnap.data(), id: docSnap.id });
+                    });
+                    records = cloudDocs;
+                    refreshAllUI();
+                },
+                (error) => {
+                    console.error("Error en listener de logros Firestore:", error);
+                    updateCloudBadge('local', 'Modo Local');
+                }
+            );
+
+            // Real-time listener for Institutional Branding Shield PNG
+            const brandingCol = collection(db, 'artifacts', appId, 'public', 'data', 'branding');
+            unsubscribeBranding = onSnapshot(
+                brandingCol,
+                (snapshot) => {
+                    snapshot.forEach(docSnap => {
+                        if (docSnap.id === 'escudo_oficial' && docSnap.data().logoDataUrl) {
+                            applyCustomLogo(docSnap.data().logoDataUrl);
+                        }
+                    });
+                },
+                (error) => {
+                    console.error("Error en listener de escudo Firestore:", error);
+                }
+            );
+        }
+
+        window.saveSingleAchievementToCloud = async function(recordObj) {
+            if (!currentUser || !db || !recordObj || !recordObj.id) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'achievements', String(recordObj.id));
+                await setDoc(docRef, recordObj);
+            } catch (err) {
+                console.error("Error guardando logro en Firestore:", err);
+                showToast("Error al guardar en la nube Firebase.", "error");
+            }
+        };
+
+        window.deleteSingleAchievementFromCloud = async function(recordId) {
+            if (!currentUser || !db || !recordId) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'achievements', String(recordId));
+                await deleteDoc(docRef);
+            } catch (err) {
+                console.error("Error eliminando logro en Firestore:", err);
+                showToast("Error al eliminar en Firebase.", "error");
+            }
+        };
+
+        window.replaceAllAchievementsInCloud = async function(newRecordsList) {
+            if (!currentUser || !db || !Array.isArray(newRecordsList)) return;
+            try {
+                const promises = newRecordsList.map(rec => {
+                    const docId = String(rec.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)));
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'achievements', docId);
+                    return setDoc(docRef, { ...rec, id: docId });
+                });
+                await Promise.all(promises);
+            } catch (err) {
+                console.error("Error en carga masiva a Firestore:", err);
+                showToast("Error al sincronizar lote con Firebase.", "error");
+            }
+        };
+
+        window.saveBrandingLogoToCloud = async function(dataUrl) {
+            if (!currentUser || !db || !dataUrl) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'branding', 'escudo_oficial');
+                await setDoc(docRef, { logoDataUrl: dataUrl, updatedAt: Date.now() });
+            } catch (err) {
+                console.error("Error guardando escudo en Firestore:", err);
+            }
+        };
+
+        window.syncLocalToCloudNow = async function() {
+            if (!currentUser || !db) {
+                showToast("No hay conexión activa a Firebase. Configura tus credenciales primero.", "error");
+                return;
+            }
+            await window.replaceAllAchievementsInCloud(records);
+            showToast(`¡${records.length} registros sincronizados en Cloud Firestore!`);
+        };
+
+        window.saveCustomFirebaseConfig = async function() {
+            const raw = (document.getElementById('customFirebaseConfigInput').value || '').trim();
+            if (!raw) {
+                showToast("Pega un objeto JSON de configuración válido.", "error");
+                return;
+            }
+            try {
+                const cleaned = raw
+                    .replace(/^(const|let|var)\s+firebaseConfig\s*=\s*/, '')
+                    .replace(/;$/, '');
+                const parsed = JSON.parse(cleaned);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast("El JSON debe incluir apiKey y projectId.", "error");
+                    return;
+                }
+                customRuntimeConfig = parsed;
+                await window.initFirebaseConnection(parsed);
+                showToast("Conectado exitosamente al proyecto Firebase: " + parsed.projectId);
+            } catch (e) {
+                showToast("Formato JSON inválido. Asegúrate de usar comillas dobles en las claves.", "error");
+            }
+        };
+
+        window.clearCustomFirebaseConfig = async function() {
+            customRuntimeConfig = null;
+            document.getElementById('customFirebaseConfigInput').value = '';
+            await window.initFirebaseConnection(null);
+            showToast("Configuración restaurada al entorno predeterminado.");
+        };
+    </script>
+</body>
+</html>
