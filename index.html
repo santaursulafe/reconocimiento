@@ -565,6 +565,7 @@
                         Verificando estado...
                     </div>
                     <div id="fbModalUidText" class="text-[11px] text-gray-500 font-mono"></div>
+                    <div id="fbModalErrorBox" class="hidden mt-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="syncLocalToCloudNow()" class="px-4 py-2.5 bg-primary hover:bg-[#1f4a2c] text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-2">
@@ -577,22 +578,21 @@
             <div class="space-y-3">
                 <div class="flex items-center justify-between">
                     <label class="block text-xs font-bold text-gray-700 uppercase">
-                        1. Credenciales de tu Proyecto (`firebaseConfig` JSON)
+                        1. Credenciales de tu Proyecto (`firebaseConfig`)
                     </label>
-                    <span class="text-[11px] text-teal-700 font-semibold">Opcional si ya usas el entorno integrado</span>
+                    <span class="text-[11px] text-teal-700 font-semibold">Acepta el bloque tal cual lo copias de Firebase</span>
                 </div>
                 <p class="text-xs text-gray-500">
-                    Si creaste un proyecto propio en <a href="https://console.firebase.google.com" target="_blank" class="text-primary underline font-semibold">Firebase Console</a>, pega aquí tu objeto JSON de configuración para conectar la aplicación directamente a tu nube institucional:
+                    En <a href="https://console.firebase.google.com" target="_blank" class="text-primary underline font-semibold">Firebase Console</a> ve a <strong>Configuración del proyecto &gt; Tus aplicaciones (Web)</strong> y pega aquí tu bloque <code>const firebaseConfig = { ... };</code>:
                 </p>
-                <textarea id="customFirebaseConfigInput" rows="6" placeholder='{
+                <textarea id="customFirebaseConfigInput" rows="6" placeholder='const firebaseConfig = {
   apiKey: "AIzaSyDAL91AUf3H-UPnVBz1cEL_L3nD8J-U3cE",
   authDomain: "diadellogro-90e74.firebaseapp.com",
   projectId: "diadellogro-90e74",
   storageBucket: "diadellogro-90e74.firebasestorage.app",
   messagingSenderId: "227762248005",
   appId: "1:227762248005:web:2e733063c370ffeefe062c"
-}' class="w-full p-3 bg-gray-900 text-emerald-400 font-mono text-xs rounded-2xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-turquesa"></textarea>
-                <div class="flex justify-end gap-2">
+};' class="w-full p-3 bg-gray-900 text-emerald-400 font-mono text-xs rounded-2xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-turquesa"></textarea>
                     <button onclick="clearCustomFirebaseConfig()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold rounded-xl transition">
                         Restaurar Config por Defecto
                     </button>
@@ -1624,19 +1624,45 @@ const db = getFirestore(app);
 
     <!-- ================= FIREBASE MODULAR SDK v11 INTEGRATION ================= -->
     <script type="module">
-        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         let app = null;
         let db = null;
         let auth = null;
         let currentUser = null;
+        let activeProjectId = null;
+        let lastFirebaseError = '';
         let unsubscribeAchievements = null;
         let unsubscribeBranding = null;
         let customRuntimeConfig = null;
 
+        const STORAGE_CONFIG_KEY = 'ursula_custom_firebase_config';
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'santa-ursula-logros';
+
+        // Cargar configuración guardada previamente en el navegador
+        try {
+            const savedCfg = localStorage.getItem(STORAGE_CONFIG_KEY);
+            if (savedCfg) {
+                customRuntimeConfig = JSON.parse(savedCfg);
+            }
+        } catch (e) {
+            console.warn("No se pudo leer la configuración de Firebase guardada:", e);
+        }
+
+        function setFirebaseDiagnostic(msg = '') {
+            lastFirebaseError = msg;
+            const errBox = document.getElementById('fbModalErrorBox');
+            if (!errBox) return;
+            if (msg) {
+                errBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${msg}`;
+                errBox.classList.remove('hidden');
+            } else {
+                errBox.innerHTML = '';
+                errBox.classList.add('hidden');
+            }
+        }
 
         function updateCloudBadge(status, message) {
             const dot = document.getElementById('cloudStatusDot');
@@ -1659,70 +1685,129 @@ const db = getFirestore(app);
         window.refreshFirebaseModalInfo = function() {
             const statusEl = document.getElementById('fbModalStatusText');
             const uidEl = document.getElementById('fbModalUidText');
+            const inputEl = document.getElementById('customFirebaseConfigInput');
             if (!statusEl || !uidEl) return;
 
-            if (db && currentUser) {
-                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Conectado en tiempo real a Cloud Firestore (App ID: ${appId})`;
-                uidEl.innerText = `UID de sesión autenticada: ${currentUser.uid}`;
+            if (inputEl && !inputEl.value.trim() && customRuntimeConfig) {
+                inputEl.value = JSON.stringify(customRuntimeConfig, null, 2);
+            }
+
+            if (db && activeProjectId && !lastFirebaseError) {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Conectado a Cloud Firestore (Proyecto: ${activeProjectId})`;
+                uidEl.innerText = currentUser
+                    ? `Sesión autenticada (UID: ${currentUser.uid}) • Ruta: /artifacts/${appId}/public/data/achievements`
+                    : `Conectado sin Auth anónima (Modo abierto) • Ruta: /artifacts/${appId}/public/data/achievements`;
+            } else if (db && activeProjectId) {
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Enlazado con advertencia (Proyecto: ${activeProjectId})`;
+                uidEl.innerText = `Ruta: /artifacts/${appId}/public/data/achievements`;
             } else {
-                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Operando en memoria local — Configura o conecta Firebase para sincronizar`;
+                statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Operando en memoria local — Pega tus credenciales de Firebase abajo`;
                 uidEl.innerText = `Ruta reservada: /artifacts/${appId}/public/data/achievements`;
             }
+            setFirebaseDiagnostic(lastFirebaseError);
         };
+
+        // Extractor flexible que acepta JSON o el bloque JS copiado directo de Firebase Console
+        function parseFlexibleFirebaseConfig(rawText) {
+            const text = String(rawText || '').trim();
+            // 1. Intento directo por JSON limpio
+            try {
+                const startIdx = text.indexOf('{');
+                const endIdx = text.lastIndexOf('}');
+                if (startIdx !== -1 && endIdx > startIdx) {
+                    const objSlice = text.slice(startIdx, endIdx + 1)
+                        .replace(/\/\/.*$/gm, '')
+                        .replace(/\/\*[\s\S]*?\*\//g, '')
+                        .replace(/,\s*([}\]])/g, '$1')
+                        .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+                        .replace(/:\s*'([^']*)'/g, ': "$1"');
+                    const parsed = JSON.parse(objSlice);
+                    if (parsed.apiKey && parsed.projectId) return parsed;
+                }
+            } catch (e) {
+                // Continuar al extractor por regex
+            }
+
+            // 2. Extractor por expresiones regulares clave-valor
+            const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId', 'databaseURL'];
+            const extracted = {};
+            keys.forEach(k => {
+                const match = text.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+                if (match && match[1]) extracted[k] = match[1].trim();
+            });
+            if (extracted.apiKey && extracted.projectId) return extracted;
+            throw new Error("No se encontraron apiKey y projectId válidos.");
+        }
 
         window.initFirebaseConnection = async function(overrideConfig = null) {
             try {
-                updateCloudBadge('connecting', 'Sincronizando Firebase...');
+                setFirebaseDiagnostic('');
+                updateCloudBadge('connecting', 'Conectando Firebase...');
+
+                // Limpiar listeners e instancia previa si existía
+                if (unsubscribeAchievements) { unsubscribeAchievements(); unsubscribeAchievements = null; }
+                if (unsubscribeBranding) { unsubscribeBranding(); unsubscribeBranding = null; }
+                if (app) {
+                    try { await deleteApp(app); } catch (e) {}
+                    app = null; db = null; auth = null; currentUser = null; activeProjectId = null;
+                }
+
+                const isUsingCustomConfig = Boolean(overrideConfig || customRuntimeConfig);
                 let firebaseConfig = overrideConfig || customRuntimeConfig;
 
                 if (!firebaseConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
                     firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
                 }
 
-                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
                     updateCloudBadge('local', 'Modo Local');
                     return;
                 }
 
-                app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+                const instanceName = 'santa-ursula-' + Date.now();
+                app = initializeApp(firebaseConfig, instanceName);
                 db = getFirestore(app);
                 auth = getAuth(app);
+                activeProjectId = firebaseConfig.projectId;
 
-                // RULE 3: Authenticate FIRST before any Firestore query
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
+                // Autenticación: usar token del entorno SOLO si NO es un proyecto propio personalizado
+                try {
+                    if (!isUsingCustomConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+                } catch (authErr) {
+                    console.warn("Aviso de autenticación Firebase:", authErr.code, authErr.message);
+                    currentUser = null;
+                    if (authErr.code === 'auth/admin-restricted-operation' || authErr.code === 'auth/operation-not-allowed') {
+                        setFirebaseDiagnostic('Autenticación Anónima no está habilitada en tu Firebase Console (Authentication > Sign-in method > Anónimo). Si tu Firestore está en modo prueba, igual sincronizará.');
+                    }
                 }
 
-                onAuthStateChanged(auth, (user) => {
-                    currentUser = user;
-                    if (user) {
-                        updateCloudBadge('connected', 'Firebase Sincronizado');
-                        startRealtimeListeners();
-                    } else {
-                        updateCloudBadge('local', 'Sin Autenticación');
-                    }
-                });
+                startRealtimeListeners();
             } catch (err) {
                 console.error("Error al inicializar Firebase:", err);
-                updateCloudBadge('local', 'Modo Local');
+                setFirebaseDiagnostic(`Error de inicialización: ${err.message || err}`);
+                updateCloudBadge('local', 'Error de Conexión');
             }
         };
 
         function startRealtimeListeners() {
-            if (!currentUser || !db) return;
+            if (!db) return;
 
             if (unsubscribeAchievements) unsubscribeAchievements();
             if (unsubscribeBranding) unsubscribeBranding();
 
-            // RULE 1: Strict Path /artifacts/{appId}/public/data/achievements
             const achievementsCol = collection(db, 'artifacts', appId, 'public', 'data', 'achievements');
             unsubscribeAchievements = onSnapshot(
                 achievementsCol,
                 async (snapshot) => {
+                    setFirebaseDiagnostic('');
+                    updateCloudBadge('connected', 'Firebase Sincronizado');
                     if (snapshot.empty) {
-                        // Seed default initial achievements into Firestore on first empty database
                         await window.replaceAllAchievementsInCloud(records);
                         return;
                     }
@@ -1735,11 +1820,17 @@ const db = getFirestore(app);
                 },
                 (error) => {
                     console.error("Error en listener de logros Firestore:", error);
-                    updateCloudBadge('local', 'Modo Local');
+                    if (error.code === 'permission-denied') {
+                        setFirebaseDiagnostic('Permiso denegado en Firestore. Ve a Firebase Console > Firestore Database > Reglas y pega las reglas de seguridad de abajo (o activa Authentication > Anónimo).');
+                    } else if (error.code === 'not-found' || (error.message && error.message.includes('database'))) {
+                        setFirebaseDiagnostic('No se encontró la base de datos Firestore. Crea una en Firebase Console > Compilación > Firestore Database.');
+                    } else {
+                        setFirebaseDiagnostic(`Error de Firestore (${error.code || 'desconocido'}): ${error.message}`);
+                    }
+                    updateCloudBadge('local', 'Error Firestore');
                 }
             );
 
-            // Real-time listener for Institutional Branding Shield PNG
             const brandingCol = collection(db, 'artifacts', appId, 'public', 'data', 'branding');
             unsubscribeBranding = onSnapshot(
                 brandingCol,
@@ -1751,35 +1842,35 @@ const db = getFirestore(app);
                     });
                 },
                 (error) => {
-                    console.error("Error en listener de escudo Firestore:", error);
+                    console.warn("Error en listener de escudo Firestore:", error.code);
                 }
             );
         }
 
         window.saveSingleAchievementToCloud = async function(recordObj) {
-            if (!currentUser || !db || !recordObj || !recordObj.id) return;
+            if (!db || !recordObj || !recordObj.id) return;
             try {
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'achievements', String(recordObj.id));
                 await setDoc(docRef, recordObj);
             } catch (err) {
                 console.error("Error guardando logro en Firestore:", err);
-                showToast("Error al guardar en la nube Firebase.", "error");
+                showToast("Error al guardar en Firebase: " + (err.code || err.message), "error");
             }
         };
 
         window.deleteSingleAchievementFromCloud = async function(recordId) {
-            if (!currentUser || !db || !recordId) return;
+            if (!db || !recordId) return;
             try {
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'achievements', String(recordId));
                 await deleteDoc(docRef);
             } catch (err) {
                 console.error("Error eliminando logro en Firestore:", err);
-                showToast("Error al eliminar en Firebase.", "error");
+                showToast("Error al eliminar en Firebase: " + (err.code || err.message), "error");
             }
         };
 
         window.replaceAllAchievementsInCloud = async function(newRecordsList) {
-            if (!currentUser || !db || !Array.isArray(newRecordsList)) return;
+            if (!db || !Array.isArray(newRecordsList)) return;
             try {
                 const promises = newRecordsList.map(rec => {
                     const docId = String(rec.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)));
@@ -1789,12 +1880,13 @@ const db = getFirestore(app);
                 await Promise.all(promises);
             } catch (err) {
                 console.error("Error en carga masiva a Firestore:", err);
-                showToast("Error al sincronizar lote con Firebase.", "error");
+                setFirebaseDiagnostic(`No se pudo escribir en Firestore (${err.code}). Revisa tus reglas de seguridad.`);
+                showToast("Error al sincronizar lote con Firebase: " + (err.code || err.message), "error");
             }
         };
 
         window.saveBrandingLogoToCloud = async function(dataUrl) {
-            if (!currentUser || !db || !dataUrl) return;
+            if (!db || !dataUrl) return;
             try {
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'branding', 'escudo_oficial');
                 await setDoc(docRef, { logoDataUrl: dataUrl, updatedAt: Date.now() });
@@ -1804,8 +1896,8 @@ const db = getFirestore(app);
         };
 
         window.syncLocalToCloudNow = async function() {
-            if (!currentUser || !db) {
-                showToast("No hay conexión activa a Firebase. Configura tus credenciales primero.", "error");
+            if (!db) {
+                showToast("No hay conexión activa a Firebase. Pega y guarda tus credenciales primero.", "error");
                 return;
             }
             await window.replaceAllAchievementsInCloud(records);
@@ -1815,31 +1907,28 @@ const db = getFirestore(app);
         window.saveCustomFirebaseConfig = async function() {
             const raw = (document.getElementById('customFirebaseConfigInput').value || '').trim();
             if (!raw) {
-                showToast("Pega un objeto JSON de configuración válido.", "error");
+                showToast("Pega tu bloque firebaseConfig de la consola de Firebase.", "error");
                 return;
             }
             try {
-                const cleaned = raw
-                    .replace(/^(const|let|var)\s+firebaseConfig\s*=\s*/, '')
-                    .replace(/;$/, '');
-                const parsed = JSON.parse(cleaned);
-                if (!parsed.apiKey || !parsed.projectId) {
-                    showToast("El JSON debe incluir apiKey y projectId.", "error");
-                    return;
-                }
+                const parsed = parseFlexibleFirebaseConfig(raw);
                 customRuntimeConfig = parsed;
+                localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(parsed));
+                document.getElementById('customFirebaseConfigInput').value = JSON.stringify(parsed, null, 2);
                 await window.initFirebaseConnection(parsed);
-                showToast("Conectado exitosamente al proyecto Firebase: " + parsed.projectId);
+                showToast("Credenciales guardadas. Conectando al proyecto: " + parsed.projectId);
             } catch (e) {
-                showToast("Formato JSON inválido. Asegúrate de usar comillas dobles en las claves.", "error");
+                showToast("No se detectó un firebaseConfig válido. Verifica que incluya apiKey y projectId.", "error");
             }
         };
 
         window.clearCustomFirebaseConfig = async function() {
             customRuntimeConfig = null;
+            localStorage.removeItem(STORAGE_CONFIG_KEY);
             document.getElementById('customFirebaseConfigInput').value = '';
+            setFirebaseDiagnostic('');
             await window.initFirebaseConnection(null);
-            showToast("Configuración restaurada al entorno predeterminado.");
+            showToast("Configuración restaurada.");
         };
     </script>
 </body>
