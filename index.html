@@ -585,12 +585,14 @@
                     Si creaste un proyecto propio en <a href="https://console.firebase.google.com" target="_blank" class="text-primary underline font-semibold">Firebase Console</a>, pega aquí tu objeto JSON de configuración para conectar la aplicación directamente a tu nube institucional:
                 </p>
                 <textarea id="customFirebaseConfigInput" rows="6" placeholder='{
+const firebaseConfig = {
   apiKey: "AIzaSyDvrN8dMnvSoOgRNnQKPo-SiqT_ydaCkVI",
   authDomain: "actividades-6dd1c.firebaseapp.com",
   projectId: "actividades-6dd1c",
   storageBucket: "actividades-6dd1c.firebasestorage.app",
   messagingSenderId: "816179793098",
   appId: "1:816179793098:web:309c70eb2ff36398343833"
+};
 }' class="w-full p-3 bg-gray-900 text-emerald-400 font-mono text-xs rounded-2xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-turquesa"></textarea>
                 <div class="flex justify-end gap-2">
                     <button onclick="clearCustomFirebaseConfig()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold rounded-xl transition">
