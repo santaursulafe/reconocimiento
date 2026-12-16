@@ -389,6 +389,9 @@
                     <button onclick="downloadExcelTemplate()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition flex items-center gap-2">
                         <i class="fa-solid fa-file-arrow-down"></i> Plantilla Excel
                     </button>
+                    <button onclick="downloadCsvTemplate()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i> Plantilla CSV
+                    </button>
                     <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-xl transition flex items-center gap-2">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i> Salir
                     </button>
@@ -398,16 +401,16 @@
             <!-- Import Card -->
             <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6">
                 <div class="border-b border-gray-100 pb-4">
-                    <h3 class="text-lg font-bold text-gray-900"><i class="fa-solid fa-file-excel text-emerald-600 mr-2"></i> Carga Masiva de Base de Datos Excel</h3>
-                    <p class="text-xs text-gray-500 mt-1">Sube un archivo .xlsx o .xls con las columnas exactas: Nombre, Disciplina, Categoría, Campeonato, Mérito, Grado, Sección, Nivel, Categoría principal.</p>
+                    <h3 class="text-lg font-bold text-gray-900"><i class="fa-solid fa-file-excel text-emerald-600 mr-2"></i> Carga Masiva de Base de Datos (CSV o Excel)</h3>
+                    <p class="text-xs text-gray-500 mt-1">Sube un archivo .csv, .xlsx o .xls con las columnas: Nombre, Disciplina, Categoría, Campeonato, Mérito, Grado, Sección, Nivel, Categoría principal.</p>
                 </div>
 
                 <div class="flex flex-col md:flex-row items-center gap-4">
                     <label class="w-full md:w-auto flex-grow flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-2xl p-6 bg-gray-50 hover:bg-gray-100 cursor-pointer transition group">
                         <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 group-hover:text-primary mb-2 transition"></i>
-                        <span class="text-sm font-bold text-gray-700" id="fileNameLabel">Seleccionar archivo Excel (.xlsx, .xls)</span>
+                        <span class="text-sm font-bold text-gray-700" id="fileNameLabel">Seleccionar archivo CSV o Excel (.csv, .xlsx, .xls)</span>
                         <span class="text-xs text-gray-400 mt-1">Arrastra tu archivo o haz clic aquí</span>
-                        <input type="file" id="excelFileInput" accept=".xlsx, .xls" class="hidden" onchange="handleExcelFileSelect(event)">
+                        <input type="file" id="excelFileInput" accept=".csv, .xlsx, .xls" class="hidden" onchange="handleExcelFileSelect(event)">
                     </label>
                     <button id="btnProcessExcel" onclick="processUploadedExcel()" disabled class="w-full md:w-auto px-6 py-4 bg-gray-300 text-gray-500 font-bold rounded-2xl shadow transition cursor-not-allowed flex items-center justify-center gap-2">
                         <i class="fa-solid fa-bolt"></i> Procesar Carga Masiva
@@ -423,6 +426,10 @@
                             <button onclick="cancelImport()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-xl transition">Cancelar</button>
                         </div>
                     </div>
+                    <label class="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                        <input type="checkbox" id="replaceAllCheck" checked>
+                        Reemplazar toda la base actual (desmárcalo para agregar a lo que ya existe)
+                    </label>
                     <div class="overflow-x-auto max-h-96 border border-gray-200 rounded-xl">
                         <table id="previewTable" class="w-full text-left text-xs text-gray-600">
                             <thead class="bg-gray-100 uppercase text-gray-700 sticky top-0">
@@ -701,18 +708,823 @@ const db = getFirestore(app);
 
     <!-- APPLICATION LOGIC SCRIPT -->
     <script>
-        // Default Mock Database matching exact Excel fields
-        const defaultRecords = [
-            { id: "rec_1", Nombre: "Juan Pérez García", Disciplina: "Básquet", Categoría: "Sub-16", Campeonato: "Campeonato Nacional Interescolar", Mérito: "Primer Puesto", Grado: "5°", Sección: "A", Nivel: "Secundaria", "Categoría principal": "Deportes" },
-            { id: "rec_2", Nombre: "Juan Pérez García", Disciplina: "Atletismo", Categoría: "Libre", Campeonato: "Juegos Deportivos Regionales", Mérito: "Segundo Puesto", Grado: "5°", Sección: "A", Nivel: "Secundaria", "Categoría principal": "Deportes" },
-            { id: "rec_3", Nombre: "Juan Pérez García", Disciplina: "Violín", Categoría: "Solista Avanzado", Campeonato: "Concurso Nacional de Orquestas", Mérito: "Medalla de Oro", Grado: "5°", Sección: "A", Nivel: "Secundaria", "Categoría principal": "Música" },
-            { id: "rec_4", Nombre: "María Fernanda López", Disciplina: "Canto", Categoría: "Voz Juvenil", Campeonato: "Festival Artístico Regional", Mérito: "Primer Puesto", Grado: "4°", Sección: "B", Nivel: "Secundaria", "Categoría principal": "Música" },
-            { id: "rec_5", Nombre: "María Fernanda López", Disciplina: "Guitarra", Categoría: "Instrumental", Campeonato: "Concurso Interescolar de Cuerdas", Mérito: "Medalla de Plata", Grado: "4°", Sección: "B", Nivel: "Secundaria", "Categoría principal": "Música" },
-            { id: "rec_6", Nombre: "Carlos Quispe Mendoza", Disciplina: "Fútbol", Categoría: "Sub-14", Campeonato: "Copa Estrellas del Sur", Mérito: "Goleador del Torneo", Grado: "3°", Sección: "C", Nivel: "Secundaria", "Categoría principal": "Deportes" },
-            { id: "rec_7", Nombre: "Lucía Ramos Huamán", Disciplina: "Natación", Categoría: "Estilo Libre 100m", Campeonato: "Torneo Metropolitano de Natación", Mérito: "Medalla de Oro", Grado: "6°", Sección: "A", Nivel: "Primaria", "Categoría principal": "Deportes" },
-            { id: "rec_8", Nombre: "Lucía Ramos Huamán", Disciplina: "Piano", Categoría: "Clásico Infantil", Campeonato: "Certamen Pianístico Regional", Mérito: "Primer Puesto", Grado: "6°", Sección: "A", Nivel: "Primaria", "Categoría principal": "Música" },
-            { id: "rec_9", Nombre: "Diego Morales Silva", Disciplina: "Ajedrez", Categoría: "Sub-12", Campeonato: "Campeonato Escolar de Ajedrez", Mérito: "Campeón Absoluto", Grado: "2°", Sección: "B", Nivel: "Primaria", "Categoría principal": "Deportes" }
+        // Base de datos cargada desde el CSV. Orden de cada fila:
+        // Nombre, Disciplina, Categoría, Campeonato, Mérito, Grado, Sección, Nivel, Categoría principal
+        const csvRows = [
+            ["EMILIA ANDREA LOPEZ GUEVARA", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "1ro", "A", "Primaria", "Deportes"],
+            ["IVANNA CATALINA BALLON NAJAR", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "1ro", "A", "Primaria", "Deportes"],
+            ["LEONARDO MIGUEL CUEVA CHUKIWANKA", "AJEDREZ", "INFANTIL A VARONES", "CODECOA", "PROCESO", "1ro", "A", "Primaria", "Deportes"],
+            ["ALESSA KORINA BORDA PINTO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Primaria", "Deportes"],
+            ["ALESSA KORINA BORDA PINTO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "1ro", "B", "Primaria", "Deportes"],
+            ["ARIANA ANTONELLA ORTIZ ROMERO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Primaria", "Deportes"],
+            ["ARIANA ANTONELLA ORTIZ ROMERO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "1ro", "B", "Primaria", "Deportes"],
+            ["GAEL AGUSTIN GORDILLO LOPEZ", "AJEDREZ", "INFANTIL A VARONES", "CODECOA", "PROCESO", "1ro", "B", "Primaria", "Deportes"],
+            ["AMY FRANSHESCA LAZO PINTO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["AMY FRANSHESCA LAZO PINTO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["CATALINA VICTORIA MELGAR AMADO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["CATALINA VICTORIA MELGAR AMADO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["EILEEN CAMILA DELGADO MEDINA", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["ISABELLA ELIETTE DEL CARPIO LAZO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["ISABELLA ELIETTE DEL CARPIO LAZO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["MIRANDA ALTAIR MEZA PINO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["MIRANDA ALTAIR MEZA PINO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["TAHIRA ITZAYANA VIZCARRA ROMERO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["TAHIRA ITZAYANA VIZCARRA ROMERO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["AARON VALENTINO TORANZO RADO", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["AARON VALENTINO TORANZO RADO", "AJEDREZ", "INFANTIL A VARONES", "CODECOA", "PROCESO", "2do", "B", "Primaria", "Deportes"],
+            ["AMAIA LUCERO HUARANCA RAMIREZ", "AJEDREZ", "INFANTIL A DAMAS", "CODECOA", "PROCESO", "2do", "B", "Primaria", "Deportes"],
+            ["ARIANA LUCERO PALOMINO ESPINOZA", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["ARIANA LUCERO PALOMINO ESPINOZA", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "A", "Primaria", "Deportes"],
+            ["ARIANNA BRISA APAZA LEON", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "2do", "B", "Primaria", "Deportes"],
+            ["CAMILA SOFIA VIZCARRA VELARDE", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "2do", "B", "Primaria", "Deportes"],
+            ["CATALINA VICTORIA MELGAR AMADO", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["EMILIA ISABEL GONZALES CUSIRRAMOS", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "2do", "B", "Primaria", "Deportes"],
+            ["EMILIA ISABEL GONZALES CUSIRRAMOS", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["GIANELLA KEYSI ARENAS VALENZUELA", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "2do", "B", "Primaria", "Deportes"],
+            ["MÍA ISABELLA SUPO HUMARI", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["MÍA ISABELLA SUPO HUMARI", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["NAZARET RAFAELA SALAS SANGUINETTI", "AJEDREZ", "INFANTIL A DAMAS", "CODECOA", "PROCESO", "2do", "B", "Primaria", "Deportes"],
+            ["NAZARET RAFAELA SALAS SANGUINETTI", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["NAZARET RAFAELA SALAS SANGUINETTI", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["PATRICIA LUCIANA MARADIEGUE GALINDO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["PATRICIA LUCIANA MARADIEGUE GALINDO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "2do", "B", "Primaria", "Deportes"],
+            ["PATRICIA LUCIANA MARADIEGUE GALINDO", "AJEDREZ", "INFANTIL A DAMAS", "CODECOA", "PROCESO", "2do", "B", "Primaria", "Deportes"],
+            ["TATIANA RENATA CORNEJO SALINAS", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "2do", "B", "Primaria", "Deportes"],
+            ["ANDREA VALENTINA CRUZ CASTILLO", "VOLEY", "INFANTIL A", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["ANDREA VALENTINA CRUZ CASTILLO", "VOLEY", "SUB 8", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["GABRIELA VALENTINA VELASQUEZ PARI", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["GABRIELA VALENTINA VELASQUEZ PARI", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["GABRIELA VALENTINA VELASQUEZ PARI", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA MEDINA SUAREZ", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA MEDINA SUAREZ", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["SAMANTHA BRISEIDA FIGUEROA OBLITAS", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["SAMANTHA BRISEIDA FIGUEROA OBLITAS", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["SAMANTHA BRISEIDA FIGUEROA OBLITAS", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["VIVIANA REGHINA POLAR CORNEJO", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["VIVIANA REGHINA POLAR CORNEJO", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["VIVIANA REGHINA POLAR CORNEJO", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["FÁTIMA CECILIA ASCUÑA GUTIERREZ", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["LUCIANA MICHELLE CORNEJO SALINAS", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["LUCIANA MICHELLE CORNEJO SALINAS", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["LUCIANA MICHELLE CORNEJO SALINAS", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["RAFAELLA MAYSSA INCARROCA COLQUE", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["RAFAELLA MAYSSA INCARROCA COLQUE", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["VALENTINA KHALEESI BORDA PINTO", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["VALENTINA KHALEESI BORDA PINTO", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["VALENTINA KHALEESI BORDA PINTO", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["EMANUEL ANTONIO LUNA GUTIERREZ", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "A", "Primaria", "Deportes"],
+            ["FABIANO ALONSO TORRES LOPEZ", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "A", "Primaria", "Deportes"],
+            ["GABRIELA VALENTINA VELASQUEZ PARI", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "3ro", "A", "Primaria", "Deportes"],
+            ["LEANDRO JOAQUIN OPORTO REVILLA", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA MEDINA SUAREZ", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "3ro", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA MEDINA SUAREZ", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "3ro", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA MEDINA SUAREZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA MEDINA SUAREZ", "CORO", "", "", "", "3ro", "A", "Primaria", "Música"],
+            ["MATHEO AHMED PINTO CARY", "FÚTBOL", "INFANTIL \"B\"", "CAMPEONATO DE CODECOA 2026", "", "3ro", "A", "Primaria", "Deportes"],
+            ["SANTIAGO JULIAN DURAND CHAVEZ", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "A", "Primaria", "Deportes"],
+            ["SOFÍA ISABELLA VIZCARRA VALDIVIA", "CORO", "", "", "", "3ro", "A", "Primaria", "Música"],
+            ["ABDEL JULIO CONDORI FLORES", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "B", "Primaria", "Deportes"],
+            ["ARIADNE DANNA CHARAJA PARI", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "3ro", "B", "Primaria", "Deportes"],
+            ["DIEGO ANDRE CUADROS HERMOZA", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "B", "Primaria", "Deportes"],
+            ["DYLAM JESÚS RAMOS SANCHEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["ETHAN PAOLO DEL CARPIO GALLEGOS", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "B", "Primaria", "Deportes"],
+            ["GAEL SALVADOR MENDIBAL CONDORI", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "B", "Primaria", "Deportes"],
+            ["JOAKIM NOAH TAPIA JORDAN", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "3ro", "B", "Primaria", "Deportes"],
+            ["MARIA EMILIA VILLACORTA DIAZ", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "3ro", "B", "Primaria", "Deportes"],
+            ["MARIA EMILIA VILLACORTA DIAZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["MARÍA EMILIA VILLACORTA DIAZ", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "3ro", "B", "Primaria", "Deportes"],
+            ["ORIT ZOHAR HIDALGO FERNANDEZ", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "3ro", "B", "Primaria", "Deportes"],
+            ["ORIT ZOHAR HIDALGO FERNANDEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Primaria", "Deportes"],
+            ["QORIANKA XANANDRIA MALAGA MARTINEZ", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "3ro", "B", "Primaria", "Deportes"],
+            ["RAFAELA DEL PILAR GOMEZ GUTIERREZ", "ATLETISMO", "INFANTIL B", "CODECOA", "POR INICIAR", "3ro", "B", "Primaria", "Deportes"],
+            ["RAFAELA DEL PILAR GOMEZ GUTIERREZ", "ATLETISMO", "INFANTIL B", "CODECOA", "POR INICIAR", "3ro", "B", "Primaria", "Deportes"],
+            ["RAFAELLA VALENTINA GONZALES CARBAJAL", "AJEDREZ", "INFANTIL B DAMAS", "CODECOA", "PROCESO", "3ro", "B", "Primaria", "Deportes"],
+            ["SEBASTIAN GAEL FLORES TACCA", "CORO", "", "", "", "3ro", "B", "Primaria", "Música"],
+            ["THIAGO BENJAMIN INFANTES BUSTINZA", "CORO", "", "", "", "3ro", "B", "Primaria", "Música"],
+            ["ADRIANA SOFIA QUISPE PRADO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "4to", "A", "Primaria", "Deportes"],
+            ["ADRIANA SOFIA QUISPE PRADO", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["ALEJANDRA LUCÍA PUMA LOPEZ", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "4to", "A", "Primaria", "Deportes"],
+            ["ALEJANDRA LUCÍA PUMA LOPEZ", "CORO", "", "", "", "4to", "A", "Primaria", "Música"],
+            ["ALEJANDRA LUCÍA PUMA LOPEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["ARIANA SOPHIA CASQUINO GUTIERREZ", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["ARIANA SOPHIA CASQUINO GUTIERREZ", "VOLEY", "SUB 10", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["ARIANA SOPHIA CASQUINO GUTIERREZ", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "4to", "A", "Primaria", "Deportes"],
+            ["ARLIZ FRANCELA GORDILLO COAQUIRA", "CORO", "", "", "", "4to", "A", "Primaria", "Música"],
+            ["DANIEL ANGHELO QUIBER PACHECO", "BANDA URSULINA", "", "", "", "4to", "A", "Primaria", "Música"],
+            ["DANIELA FERNANDA CURSE GONZALEZ", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["DANIELA FERNANDA CURSE GONZALEZ", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["EDGAR JAVIER PINTO PONCE", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["EDUARDO ANDRE FLORES VASQUEZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["EDUARDO ANDRE FLORES VASQUEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["EDUARDO ANDRE FLORES VASQUEZ", "FÚTBOL", "SUB 10", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "MEDALLA DE PLATA", "4to", "A", "Primaria", "Deportes"],
+            ["FLAVIA RAFAELA TORREBLANCA TORRES", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["FLAVIA RAFAELA TORREBLANCA TORRES", "VOLEY", "SUB 10", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["FLAVIA RAFAELA TORREBLANCA TORRES", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "4to", "A", "Primaria", "Deportes"],
+            ["GIANFRANCO RODRIGUEZ CRUZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["GIANFRANCO RODRIGUEZ CRUZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["GIANFRANCO RODRIGUEZ CRUZ", "FÚTBOL", "SUB 10", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "MEDALLA DE PLATA", "4to", "A", "Primaria", "Deportes"],
+            ["ISABELLA TAPIA ALVAREZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["ISABELLA TAPIA ALVAREZ", "CORO", "", "", "", "4to", "A", "Primaria", "Música"],
+            ["JOAQUIN MATHIAS CARPIO CASAPIA", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["LUCIANA SOFIA BERNEDO TITO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "4to", "A", "Primaria", "Deportes"],
+            ["LUCIANA SOFIA BERNEDO TITO", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["LUZ ANGELA TICONA FLORES", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "4to", "A", "Primaria", "Deportes"],
+            ["LUZ ANGELA TICONA FLORES", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA TORREBLANCA DELGADO", "TAEKWONDO", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "SIN PARTICIPAR", "4to", "A", "Primaria", "Deportes"],
+            ["MARIA GRACIA TORREBLANCA DELGADO", "TAEKWONDO", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "SIN PARTICIPAR", "4to", "A", "Primaria", "Deportes"],
+            ["MARIANO IGNACIO MELGAR AMADO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["MARIANO IGNACIO MELGAR AMADO", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["MARIANO IGNACIO MELGAR AMADO", "FÚTBOL", "SUB 10", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "MEDALLA DE PLATA", "4to", "A", "Primaria", "Deportes"],
+            ["MATEO FERNANDO VENERO VILCA", "FÚTBOL", "INFANTIL \"B\"", "CAMPEONATO DE CODECOA 2026", "", "4to", "A", "Primaria", "Deportes"],
+            ["RAFAELA LOPEZ ARRATEA", "VOLEY", "SUB 10", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["RENZO MATHIAS PACHECO CACERES", "FÚTBOL", "INFANTIL \"B\"", "CAMPEONATO DE CODECOA 2026", "", "4to", "A", "Primaria", "Deportes"],
+            ["SOFIA ALESSANDRA CORRALES HUAMANI", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["THIAGO ALEXANDER ALATA NAVINTA", "AJEDREZ", "CATEGORIA A VARONES", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "4to puesto - ETAPA UGEL SUR", "4to", "A", "Primaria", "Deportes"],
+            ["THIAGO ALEXANDER ALATA NAVINTA", "AJEDREZ", "INFANTIL B VARONES", "CODECOA", "PROCESO", "4to", "A", "Primaria", "Deportes"],
+            ["VALENTINA CONTRERAS FLORES", "CORO", "", "", "", "4to", "A", "Primaria", "Música"],
+            ["VALERIA LUCIA PAUCA ALCAZAR", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Primaria", "Deportes"],
+            ["VALERIA LUCIA PAUCA ALCAZAR", "AJEDREZ", "INFANTIL C DAMAS", "CODECOA", "PROCESO", "4to", "A", "Primaria", "Deportes"],
+            ["ANTONELLA ROCHELA MOREANO TICONA", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["ANTONELLA ROCHELA MOREANO TICONA", "VOLEY", "SUB 10", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["BORAN JUANDIEGO VELARDE MEDINA", "CORO", "", "", "", "4to", "B", "Primaria", "Música"],
+            ["ENZO ALESSANDRO VILLON ZEVALLOS", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["ENZO ALESSANDRO VILLON ZEVALLOS", "FÚTBOL", "SUB 10", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "MEDALLA DE PLATA", "4to", "B", "Primaria", "Deportes"],
+            ["FAVIANNA ALESHKA MARTINEZ PARI", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "4to", "B", "Primaria", "Deportes"],
+            ["FAVIANNA ALESHKA MARTÍNEZ PARI", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["FAVIANNA ALESHKA MARTÍNEZ PARI", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["FAVIANNA ALESHKA MARTÍNEZ PARI", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["GAEL BENJAMIN CARREÑO DELGADO", "FÚTBOL", "SUB 9", "TORNEO DE MENORES \"CRECIENDO CON EL FÚTBOL 2026\" LIGA DE JLBYR.", "MEDALLA DE BRONCE", "4to", "B", "Primaria", "Deportes"],
+            ["GARETH VALENTINO PACHECO RIVEROS", "CORO", "", "", "", "4to", "B", "Primaria", "Música"],
+            ["GIANFRANCO JAVIER ZEBALLOS SANCHEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["GIANFRANCO JAVIER ZEBALLOS SANCHEZ", "FÚTBOL", "INFANTIL \"B\"", "CAMPEONATO DE CODECOA 2026", "", "4to", "B", "Primaria", "Deportes"],
+            ["LARA RAFAELLA DELGADO MEDINA", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["LARA RAFAELLA DELGADO MEDINA", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["LARA RAFAELLA DELGADO MEDINA", "CORO", "", "", "", "4to", "B", "Primaria", "Música"],
+            ["MATHIAS SALAZAR LUJAN", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["SANTIAGO GAEL CHAMBI CCAMA", "FÚTBOL", "SUB 10", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "MEDALLA DE PLATA", "4to", "B", "Primaria", "Deportes"],
+            ["VALENTINA ABY ESPINOZA SALAS", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "4to", "B", "Primaria", "Deportes"],
+            ["VALENTINA ABY ESPINOZA SALAS", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["VALERIA FAVIANA TURPO LUJAN", "BÁSQUET", "SUB 9", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "4to", "B", "Primaria", "Deportes"],
+            ["VALERIA FAVIANA TURPO LUJAN", "VOLEY", "SUB 9", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["VALERIA FAVIANA TURPO LUJAN", "VOLEY", "U 9", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["VALERIA FAVIANA TURPO LUJÁN", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Primaria", "Deportes"],
+            ["ALONDRA MIKAELA TEJADA MUNGUIA", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "5to", "A", "Primaria", "Deportes"],
+            ["AMAIA CAMILA MACEDO FERNANDEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["ANDREA SOFIA SALAS RODRIGUEZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["ANDREA SOFIA SALAS RODRIGUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Primaria", "Deportes"],
+            ["ANDREA SOFIA SALAS RODRIGUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Primaria", "Deportes"],
+            ["ANDREA SOFIA SALAS RODRIGUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Primaria", "Deportes"],
+            ["ANDREA SOFIA SALAS RODRIGUEZ", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "A", "Primaria", "Deportes"],
+            ["BRIANNA ROSSEL TAPAYURI LÓPEZ", "CORO", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["CAMILA VALERIA BORJA PINTO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["CAMILA VALERIA BORJA PINTO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "A", "Primaria", "Deportes"],
+            ["CAMILA VALERIA BORJA PINTO", "CORO", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["DAVID LUIS RICRA MARQUEZ", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["FABRIZIO AMADOR HUARACHE QUISPE", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "5to", "A", "Primaria", "Deportes"],
+            ["FABRIZIO AMADOR HUARACHE QUISPE", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["IVANNA ANTONELLA ARGOTE PINTO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["IVANNA ANTONELLA ARGOTE PINTO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Primaria", "Deportes"],
+            ["IVANNA ANTONELLA ARGOTE PINTO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Primaria", "Deportes"],
+            ["IVANNA ANTONELLA ARGOTE PINTO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Primaria", "Deportes"],
+            ["IVANNA ANTONELLA ARGOTE PINTO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "A", "Primaria", "Deportes"],
+            ["JOAQUIN SEBASTIAN CASTILLO CÁCERES", "KUNG FU", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO TAOLU ESTILO LIBRE", "5to", "A", "Primaria", "Deportes"],
+            ["JOAQUIN SEBASTIAN CASTILLO CÁCERES", "KUNG FU", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO TAOLU DE SABLE", "5to", "A", "Primaria", "Deportes"],
+            ["JOAQUIN SEBASTIAN CASTILLO CÁCERES", "CORO", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["LIAM ANDRÉ CALDERON MOSTACERO", "ENSAMBLE DE BRONCES", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["MATTHEW FABIANN LOAYZA VENANCIO", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "5to", "A", "Primaria", "Deportes"],
+            ["MATTHEW FABIANN LOAYZA VENANCIO", "CORO", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["MIA ALIZE HUAYTA RIVERA", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "5to", "A", "Primaria", "Deportes"],
+            ["MIA ALIZE HUAYTA RIVERA", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["PIERINA ALESSANDRA TORRES CONDORI", "BANDA URSULINA", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["RAFAEL MATHIAS CHAVEZ DELGADO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["RAFAEL MATHIAS CHAVEZ DELGADO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Primaria", "Deportes"],
+            ["RAFAEL MATHIAS CHAVEZ DELGADO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Primaria", "Deportes"],
+            ["RAFAEL MATHIAS CHAVEZ DELGADO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Primaria", "Deportes"],
+            ["RAFAEL MATHIAS CHAVEZ DELGADO", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "5to", "A", "Primaria", "Deportes"],
+            ["RAFAEL MATHIAS CHAVEZ DELGADO", "BANDA URSULINA", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["SOFIA VALENTINA LLERENA ARGÜELLES", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "A", "Primaria", "Deportes"],
+            ["SOFIA VALENTINA LLERENA ARGÜELLES", "AJEDREZ", "CATEGORIA A DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "9no puesto - ETAPA UGEL SUR", "5to", "A", "Primaria", "Deportes"],
+            ["SOFÍA VALENTINA LLERENA ARGÜELLES", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["SOFÍA VALENTINA LLERENA ARGÜELLES", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Primaria", "Deportes"],
+            ["SOFÍA VALENTINA LLERENA ARGÜELLES", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Primaria", "Deportes"],
+            ["SOFÍA VALENTINA LLERENA ARGÜELLES", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Primaria", "Deportes"],
+            ["SOFÍA VALENTINA LLERENA ARGÜELLES", "AJEDREZ", "INFANTIL C DAMAS", "CODECOA", "PROCESO", "5to", "A", "Primaria", "Deportes"],
+            ["SOFÍA VALENTINA LLERENA ARGÜELLES", "CORO", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["SOPHIE VALENTINA SUCARI CHAMBI", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "5to", "A", "Primaria", "Deportes"],
+            ["SOPHIE VALENTINA SUCARI CHAMBI", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["THIAGO DANIEL PAREDES FLORES", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "5to", "A", "Primaria", "Deportes"],
+            ["THIAGO SEBASTIAN RAMOS SANCHEZ", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Primaria", "Deportes"],
+            ["THIAGO SEBASTIAN RAMOS SANCHEZ", "FÚTBOL", "INFANTIL \"B\"", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Primaria", "Deportes"],
+            ["THIAGO SEBASTIAN RAMOS SANCHEZ", "CORO", "", "", "", "5to", "A", "Primaria", "Música"],
+            ["ALEXA EMILIA PEREZ HUISA", "BÁSQUET", "SUB11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "B", "Primaria", "Deportes"],
+            ["ALEXA EMILIA PEREZ HUISA", "CORO", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["ALEXIA JOANNY SALINAS ESQUIVEL", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "B", "Primaria", "Deportes"],
+            ["ALEXIA JOANNY SALINAS ESQUIVEL", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["ALEXIA JOANNY SALINAS ESQUIVEL", "AJEDREZ", "INFANTIL B DAMAS", "CODECOA", "PROCESO", "5to", "B", "Primaria", "Deportes"],
+            ["ALEXIA JOANNY SALINAS ESQUIVEL", "CORO", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["AMAYA BIANCA ECHEVARRIA ROLDAN", "ENSAMBLE DE BRONCES", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["AMAYA BIANCA ECHEVARRÍA ROLDÁN", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "5to", "B", "Primaria", "Deportes"],
+            ["ANGELLINE KHALESSI MARTINEZ ARAGON", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["ANGELLINE KHALESSI MARTINEZ ARAGON", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA", "5to", "B", "Primaria", "Deportes"],
+            ["ANGELLINE KHALESSI MARTINEZ ARAGON", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Primaria", "Deportes"],
+            ["ANGELLINE KHALESSI MARTINEZ ARAGON", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Primaria", "Deportes"],
+            ["ANGELLINE KHALESSI MARTINEZ ARAGON", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Primaria", "Deportes"],
+            ["ANGELLINE KHALESSI MARTINEZ ARAGON", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "B", "Primaria", "Deportes"],
+            ["ANYELA ZIOMARA LABRA COLQUE", "ENSAMBLE DE BRONCES", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["ANYELA ZIOMARA LABRA COLQUE", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["ANYELA ZIOMARA LABRA COLQUE", "VOLEY", "SUB 10", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["BRIANA ALONDRA DELGADO LLERENA", "VOLEY", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["BRIANA ALONDRA DELGADO LLERENA", "VOLEY", "SUB 10", "CONSORCIO DE VOLEY", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["BRIANNA AINHOA MILETT QUINTANILLA CASTAÑEDA", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "5to", "B", "Primaria", "Deportes"],
+            ["ETHAN SEBASTIEN TAPIA JORDAN", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "5to", "B", "Primaria", "Deportes"],
+            ["ETHAN SEBASTIEN TAPIA JORDAN", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["ETHAN SEBASTIEN TAPIA JORDAN", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Primaria", "Deportes"],
+            ["ETHAN SEBASTIEN TAPIA JORDAN", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Primaria", "Deportes"],
+            ["ETHAN SEBASTIEN TAPIA JORDAN", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Primaria", "Deportes"],
+            ["ETHAN SEBASTIEN TAPIA JORDAN", "CORO", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["FERNANDA MICAELA CHUMPITAZ CASTILLO", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "5to", "B", "Primaria", "Deportes"],
+            ["IGNACIO ANDRE TINOCO RIVERA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Primaria", "Deportes"],
+            ["IGNACIO ANDRE TINOCO RIVERA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Primaria", "Deportes"],
+            ["IGNACIO ANDRE TINOCO RIVERA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Primaria", "Deportes"],
+            ["IGNACIO ANDRE TINOCO RIVERA", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["IGNACIO ANDRE TINOCO RIVERA", "FÚTBOL", "INFANTIL \"B\"", "CAMPEONATO DE CODECOA 2026", "", "5to", "B", "Primaria", "Deportes"],
+            ["ISABELLA VICTORIA ALEJOS BERMEO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "B", "Primaria", "Deportes"],
+            ["ISABELLA VICTORIA ALEJOS BERMEO", "CORO", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["JOSE MIGUEL TAPIA CATERIANO", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "5to", "B", "Primaria", "Deportes"],
+            ["JULIETA CAMILA GONZALES CUSIRRAMOS", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["JULIETA CAMILA GONZALES CUSIRRAMOS", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Primaria", "Deportes"],
+            ["JULIETA CAMILA GONZALES CUSIRRAMOS", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Primaria", "Deportes"],
+            ["JULIETA CAMILA GONZALES CUSIRRAMOS", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Primaria", "Deportes"],
+            ["JULIETA CAMILA GONZALES CUSIRRAMOS", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "B", "Primaria", "Deportes"],
+            ["MARIA EUGENIA ELIF BERNEDO SANZ", "ENSAMBLE DE BRONCES", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["MARIANO IGNACIO MELGAR AMADO", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "4to", "A", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "AJEDREZ", "INFANTIL B VARONES", "CODECOA", "PROCESO", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "FÚTBOL", "SUB 10", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "MEDALLA DE PLATA", "5to", "B", "Primaria", "Deportes"],
+            ["RAFAEL SERGIO CANAZA MARROQUIN", "BANDA URSULINA", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["SHARON NAYELI JACQUELINE QUISPE OSORIO", "BANDA URSULINA", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["SHARON NAYELI QUISPE OSORIO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "5to", "B", "Primaria", "Deportes"],
+            ["SOPHIA VALENTINA OVIEDO VALENCIA", "CORO", "", "", "", "5to", "B", "Primaria", "Música"],
+            ["STEFANO SANTIAGO SALAZAR GOMEZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["STEFANO SANTIAGO SALAZAR GOMEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Primaria", "Deportes"],
+            ["STEFANO SANTIAGO SALAZAR GOMEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Primaria", "Deportes"],
+            ["STEFANO SANTIAGO SALAZAR GOMEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Primaria", "Deportes"],
+            ["THIAGO ALEJANDRO CHAHUARA QUISPE", "BÁSQUET", "INFANTIL B", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Primaria", "Deportes"],
+            ["ADRIANA VALENTINA QUILCA MACHACA", "VOLEY", "U 11", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "EN PROCESO", "6to", "A", "Primaria", "Deportes"],
+            ["ADRIANA VALENTINA QUILCA MACHACA", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["ADRIANA VALENTINA QUILCA MACHACA", "BANDA URSULINA", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["ALESSANDRO MATHIAS ROQUE CAIRA", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["ALESSANDRO MATHIAS ROQUE CAIRA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "A", "Primaria", "Deportes"],
+            ["ALESSANDRO MATHIAS ROQUE CAIRA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "A", "Primaria", "Deportes"],
+            ["ALESSANDRO MATHIAS ROQUE CAIRA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "A", "Primaria", "Deportes"],
+            ["ARIANA MICHELLE OLIVARES TEJADA", "CORO", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "A", "Primaria", "Deportes"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "A", "Primaria", "Deportes"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "A", "Primaria", "Deportes"],
+            ["CATALINA BELÉN FLORES VASQUEZ", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["DOMENICA DASHA AGUILAR VALDIVIA", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["DOMENICA DASHA AGUILAR VALDIVIA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["DOMENICA DASHA AGUILAR VALDIVIA", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["DOMENICA DASHA AGUILAR VALDIVIA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "A", "Primaria", "Deportes"],
+            ["DOMENICA DASHA AGUILAR VALDIVIA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "A", "Primaria", "Deportes"],
+            ["DOMENICA DASHA AGUILAR VALDIVIA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "A", "Primaria", "Deportes"],
+            ["EMILY LUCIA MESTAS ROJAS", "BANDA URSULINA", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["ESTEFANIA FERNANDA MAMANI YUCASI", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["ESTEBAN MARCHELLO RIVERA CHALCO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEBAN MARCHELLO RIVERA CHALCO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEBAN MARCHELLO RIVERA CHALCO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEBAN MARCHELLO RIVERA CHALCO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEBAN MARCHELLO RIVERA CHALCO", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEFANIA FERNANDA MAMANI YUCASI", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEFANIA FERNANDA MAMANI YUCASI", "AJEDREZ", "CATEGORIA A DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "5to puesto - ETAPA UGEL SUR", "6to", "A", "Primaria", "Deportes"],
+            ["ESTEFANIA FERNANDA MAMANI YUCASI", "AJEDREZ", "INFANTIL C DAMAS", "CODECOA", "PROCESO", "6to", "A", "Primaria", "Deportes"],
+            ["FABIANA FERNANDA ZEA NEYRA", "ORQUESTA URSULINA", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["GABRIELA ALEJANDRA PONZE DE LEÓN CONDORI", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["GABRIELA ALEJANDRA PONZE DE LEÓN CONDORI", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["GABRIELA ALEJANDRA PONZE DE LEÓN CONDORI", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "6to", "A", "Primaria", "Deportes"],
+            ["JOSUE FRANCISCO SURCO GUTIERREZ", "AJEDREZ", "INFANTIL C VARONES", "CODECOA", "PROCESO", "6to", "A", "Primaria", "Deportes"],
+            ["JUAN DIEGO VILCARANI CARHUAS", "AJEDREZ", "INFANTIL C VARONES", "CODECOA", "PROCESO", "6to", "A", "Primaria", "Deportes"],
+            ["JUAN DIEGO VILCARANI CARHUAS", "ORQUESTA URSULINA", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["KYARA FERNANDA CUADROS HERMOZA", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["KYARA FERNANDA CUADROS HERMOZA", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "6to", "A", "Primaria", "Deportes"],
+            ["KYARA FERNANDA CUADROS HERMOZA", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["KYARA FERNANDA CUADROS HERMOZA", "BANDA URSULINA", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["LUCIANA GAIA MEDINA SUAREZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["LUCIANA GAIA MEDINA SUAREZ", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["LUCIANA GAIA MEDINA SUAREZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "A", "Primaria", "Deportes"],
+            ["LUCIANA GAIA MEDINA SUAREZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "A", "Primaria", "Deportes"],
+            ["LUCIANA GAIA MEDINA SUAREZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "A", "Primaria", "Deportes"],
+            ["LUCIANA GAIA MEDINA SUAREZ", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["MARION ISABELLA CHOQUE VARGAS", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA", "6to", "A", "Primaria", "Deportes"],
+            ["MATEO EMMANUEL HUARACHE QUISPE", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "A", "Primaria", "Deportes"],
+            ["MATEO EMMANUEL HUARACHE QUISPE", "ENSAMBLE DE BRONCES", "", "", "", "6to", "A", "Primaria", "Música"],
+            ["MICKAELY YAIZA ALATA NAVINTA", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "A", "Primaria", "Deportes"],
+            ["MICKAELY YAIZA ALATA NAVINTA", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 200 LIBRE", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO 50 LIBRE", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO 50 ESPALDA", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 50 PECHO", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 200 LIBRE", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 50 LIBRE", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 50 PECHO", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "(J.E.D.Y P.) ETAPA REGIONAL", "4TO PUESTO 50 ESPALDA", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "CODECOA", "POR INICIAR", "6to", "A", "Primaria", "Deportes"],
+            ["VANNIA DANIELA UMPIRI USCA", "NATACION", "CATEGORIA A", "CODECOA", "POR INICIAR", "6to", "A", "Primaria", "Deportes"],
+            ["VIVIANA NICOLE RODRIGUEZ ROJAS", "BANDA, ORQUESTA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["AARON BAUDY MUELLE TORRES", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["ADRIAN GAEL CALLATA ESQUICHE", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["ADRIAN GAEL CALLATA ESQUICHE", "CORO", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["ADRIANA LUANA MARTINEZ BUSTAMANTE", "CORO", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["ALEXIA NICOLLE DELGADO NEYRA", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["ALEXIA NICOLLE DELGADO NEYRA", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["ALEXIA NICOLLE DELGADO NEYRA", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "6to", "B", "Primaria", "Deportes"],
+            ["AMAIA FLAVIA ALEJANDRA RODRIGUEZ GAMERO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["AMAIA FLAVIA ALEJANDRA RODRIGUEZ GAMERO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "B", "Primaria", "Deportes"],
+            ["AMAIA FLAVIA ALEJANDRA RODRIGUEZ GAMERO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "B", "Primaria", "Deportes"],
+            ["AMAIA FLAVIA ALEJANDRA RODRIGUEZ GAMERO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "B", "Primaria", "Deportes"],
+            ["AMAIA FLAVIA ALEJANDRA RODRIGUEZ GAMERO", "CORO", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["AMAIA FLAVIA RODRIGUEZ GAMERO", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "B", "Primaria", "Deportes"],
+            ["BRUNELLA BELÉN VARGAS GUZMAN", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO CLAUSURA", "6to", "B", "Primaria", "Deportes"],
+            ["BRUNELLA BELÉN VARGAS GUZMAN", "BÁSQUET", "SUB 11", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "6to", "B", "Primaria", "Deportes"],
+            ["BRUNELLA BELÉN VARGAS GUZMAN", "CORO, BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["BRUNELLA BELÉN VARGAS GUZMAN", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["CAMILA ALEXANDRA CARRASCO ARAGON", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["CAMILA ALEXANDRA CARRASCO ARAGON", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["CAMILA ALEXANDRA CARRASCO ARAGON", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["CAMILA ALEXANDRA CARRASCO ARAGON", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "6to", "B", "Primaria", "Deportes"],
+            ["DANIELA YARELY GARCIA VALERIANO", "BANDA URSULINA", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["DANIELA YARELY GARCIA VALERIANO", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["DANIELA YARELY GARCIA VALERIANO", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["DANIELA YARELY GARCIA VALERIANO", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "6to", "B", "Primaria", "Deportes"],
+            ["DELFOR GABRIEL GOMEZ GUTIERREZ", "ATLETISMO", "CATEGORIA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO TETRATLON", "6to", "B", "Primaria", "Deportes"],
+            ["DELFOR GABRIEL GOMEZ GUTIERREZ", "ATLETISMO", "INFANTIL C", "CODECOA", "POR INICIAR", "6to", "B", "Primaria", "Deportes"],
+            ["DELFOR GABRIEL GOMEZ GUTIERREZ", "ATLETISMO", "INFANTIL C", "CODECOA", "POR INICIAR", "6to", "B", "Primaria", "Deportes"],
+            ["DELFOR GABRIEL GOMEZ GUTIERREZ", "FÚTBOL", "INFANTIL \"C\"", "CAMPEONATO DE CODECOA 2026", "", "6to", "B", "Primaria", "Deportes"],
+            ["EDUARDO OJEDA ZEBALLOS", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["FABIO GABRIEL PAREDES ARROYO", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["FABIO GABRIEL PAREDES ARROYO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "B", "Primaria", "Deportes"],
+            ["FABIO GABRIEL PAREDES ARROYO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "B", "Primaria", "Deportes"],
+            ["FABIO GABRIEL PAREDES ARROYO", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "B", "Primaria", "Deportes"],
+            ["FABIO GABRIEL PAREDES ARROYO", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["JANDIR AZAEL ARAGON PACORI", "AJEDREZ", "CATEGORIA A VARONES", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "10mo puesto - ETAPA UGEL SUR", "6to", "B", "Primaria", "Deportes"],
+            ["JANDIR AZAEL ARAGON PACORI", "AJEDREZ", "INFANTIL C VARONES", "CODECOA", "PROCESO", "6to", "B", "Primaria", "Deportes"],
+            ["JOSE EMANUEL SOTO VARGAS", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["JOSE EMANUEL SOTO VARGAS", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "B", "Primaria", "Deportes"],
+            ["JOSE EMANUEL SOTO VARGAS", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "B", "Primaria", "Deportes"],
+            ["JOSE EMANUEL SOTO VARGAS", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "B", "Primaria", "Deportes"],
+            ["JOSE EMANUEL SOTO VARGAS", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["JULIETTE VALERIA CONCHA RAMOS", "CORO", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["MARCO ANTHONY MEZA ARAOZ", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["OSCAR STEPHANO ZEBALLOS SANCHEZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["OSCAR STEPHANO ZEBALLOS SANCHEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "B", "Primaria", "Deportes"],
+            ["OSCAR STEPHANO ZEBALLOS SANCHEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "B", "Primaria", "Deportes"],
+            ["OSCAR STEPHANO ZEBALLOS SANCHEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "B", "Primaria", "Deportes"],
+            ["OSCAR STEPHANO ZEBALLOS SANCHEZ", "FÚTBOL", "INFANTIL \"C\"", "CAMPEONATO DE CODECOA 2026", "", "6to", "B", "Primaria", "Deportes"],
+            ["OSCAR STEPHANO ZEBALLOS SANCHEZ", "BANDA URSULINA", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["SANTIAGO VALENTINO ANDIA AYALA", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["SANTIAGO VALENTINO ANDIA AYALA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "B", "Primaria", "Deportes"],
+            ["SANTIAGO VALENTINO ANDIA AYALA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "B", "Primaria", "Deportes"],
+            ["SANTIAGO VALENTINO ANDIA AYALA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "B", "Primaria", "Deportes"],
+            ["SANTIAGO VALENTINO ANDIA AYALA", "FÚTBOL", "SUB 12", "CAMPEONATO CRECIENDO CON EL FÚTBOL ORGANIZADO POR LA FPF Y LA LIGA DE JLBYR", "COPA PLATA", "6to", "B", "Primaria", "Deportes"],
+            ["SANTIAGO VALENTINO ANDIA AYALA", "BANDA URSULINA", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["ZULEYKA TATIANA LABRA COLQUE", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "6to", "B", "Primaria", "Deportes"],
+            ["ZULEYKA TATIANA LABRA COLQUE", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "6to", "B", "Primaria", "Deportes"],
+            ["ZULEYKA TATIANA LABRA COLQUE", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "6to", "B", "Primaria", "Deportes"],
+            ["ZULEYKA TATIANA LABRA COLQUE", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "6to", "B", "Primaria", "Deportes"],
+            ["ZULEYKA TATIANA LABRA COLQUE", "CORO", "", "", "", "6to", "B", "Primaria", "Música"],
+            ["ADRIAN SAMUEL ECHEVARRIA ROLDAN", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["ADRIAN SAMUEL ECHEVARRIA ROLDAN", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["ADRIAN SAMUEL ECHEVARRIA ROLDAN", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "A", "Secundaria", "Deportes"],
+            ["ADRIAN SAMUEL ECHEVARRIA ROLDAN", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["ADRIAN SAMUEL ECHEVARRIA ROLDAN", "BANDA Y ORQUESTA URSULINA", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["AINHOA ZOE SUCARI CHAMBI", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["AINHOA ZOE SUCARI CHAMBI", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["AINHOA ZOE SUCARI CHAMBI", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["ALEJANDRA PATRICIA ROSAS DEL CARPIO", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["ALEJANDRA PATRICIA ROSAS DEL CARPIO", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["ALEJANDRA PATRICIA ROSAS DEL CARPIO", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["ALEJANDRA PATRICIA ROSAS DEL CARPIO", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["ANA CRISTINA GUILLEN GARCIA", "BANDA Y ORQUESTA URSULINA", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["CALEB CABALLERO RIEGA", "CORO", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["CAMILA ANTONELLA MONTES VALDIVIA", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["CATALINA AITANA GORDILLO LOPEZ", "BANDA URSULINA", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["CATALINA AITANA GORDILLO LOPEZ", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["CATALINA AITANA GORDILLO LOPEZ", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["CATALINA AITANA GORDILLO LOPEZ", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["CATALINA AITANA GORDILLO LOPEZ", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "A", "Secundaria", "Deportes"],
+            ["CLARISS RAPHAELA CAMPOS VALDIVIA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["DANIKA KEYRA DIAZ CARPIO", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["DANIKA KEYRA DIAZ CARPIO", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["DANIKA KEYRA DIAZ CARPIO", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["GAELA LUANA YARLEQUE APAZA", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["GAELA LUANA YARLEQUE APAZA", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["GAELA LUANA YARLEQUE APAZA", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["GIANELLA CAMILA SANCHEZ MEZA", "CORO Y BANDA URSULINA", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["JESHUA SEBASTIAN BACA TEVES", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["LUANA CAMILA VIZA TAPIA", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["LUANA CAMILA VIZA TAPIA", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["LUANA CAMILA VIZA TAPIA", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["LUISIANA FIORELLA CONCHA CARPIO", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["MATEO JOSUÉ MAMANI QUISPE", "BANDA, ORQUESTA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["MILLET RAFAELLA FARFAN BEDREGAL", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["MILLET RAFAELLA FARFAN BEDREGAL", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["PATRICK FRANCHESCO BALLON RODRIGUEZ", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["PATRICK FRANCHESCO BALLON RODRIGUEZ", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "A", "Secundaria", "Deportes"],
+            ["PATRICK FRANCHESCO BALLON RODRIGUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["PATRICK FRANCHESCO BALLON RODRIGUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "A", "Secundaria", "Deportes"],
+            ["PATRICK FRANCHESCO BALLON RODRIGUEZ", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["PATRICK FRANCHESCO BALLON RODRIGUEZ", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["PAULA GABRIELA CALDERON RODRIGUEZ", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["SANTIAGO JAVIER MARTINEZ PARI", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "1ro", "A", "Secundaria", "Deportes"],
+            ["SANTIAGO JAVIER MARTINEZ PARI", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["SANTIAGO JAVIER MARTINEZ PARI", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "A", "Secundaria", "Deportes"],
+            ["SANTIAGO JAVIER MARTINEZ PARI", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "A", "Secundaria", "Deportes"],
+            ["VALENTINA ABIGAIL AGUILAR CARDENAS", "CORO", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["VICTORIA SOPHIA NEYRA REVILLA", "ORQUESTA URSULINA", "", "", "", "1ro", "A", "Secundaria", "Música"],
+            ["CARLOS JOSÉ CACERES MALAGA", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "1ro", "B", "Secundaria", "Deportes"],
+            ["CARLOS JOSÉ CACERES MALAGA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["CARLOS JOSÉ CACERES MALAGA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "B", "Secundaria", "Deportes"],
+            ["CARLOS JOSÉ CACERES MALAGA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["DACIO RAUL MALAGA SAMOS", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "1ro", "B", "Secundaria", "Deportes"],
+            ["DACIO RAUL MALAGA SAMOS", "BANDA URSULINA", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["DAYANNA CONSUELO MURGUIA GUILLEN", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["FLAVIA GUADALUPE VALENCIA ALVAREZ", "ENSAMBLE DE BRONCES", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["IVANNA ALLYSON PEREZ ASTORGA", "CORO", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["JADE PAREDES VALDIVIA", "CORO", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "B", "Secundaria", "Deportes"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "B", "Secundaria", "Deportes"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "B", "Secundaria", "Deportes"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "B", "Secundaria", "Deportes"],
+            ["KENDRA ROSAMARIA RIVERA VILLARREAL", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["LINDSAY FABIANA CARPIO CARPIO", "CORO", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["MANUEL AYRTON QUISPE VERAPINTO", "ATLETISMO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "5TO PUESTO SALTO LARGO", "1ro", "B", "Secundaria", "Deportes"],
+            ["MANUEL AYRTON QUISPE VERAPINTO", "ATLETISMO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "3ER PUESTO 100M CON VALLAS", "1ro", "B", "Secundaria", "Deportes"],
+            ["MANUEL AYRTON QUISPE VERAPINTO", "ATLETISMO", "CAT. MENORES", "CODECOA", "5TO PUESTO SALTO LARGO", "1ro", "B", "Secundaria", "Deportes"],
+            ["MANUEL AYRTON QUISPE VERAPINTO", "ATLETISMO", "CAT. MENORES", "CODECOA", "4TO PUESTO 100M. CON VALLAS", "1ro", "B", "Secundaria", "Deportes"],
+            ["MANUEL AYRTON QUISPE VERAPINTO", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "1ro", "B", "Secundaria", "Deportes"],
+            ["MIA CAROL VALDEIGLESIAS ARTEAGA", "CORO", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["MIA CAROL VALDEIGLESIAS ARTEAGA", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["MIA CAROL VALDEIGLESIAS ARTEAGA", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["MIA CAROL VALDEIGLESIAS ARTEAGA", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["MIA CAROL VALDEIGLESIAS ARTEAGA", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "1ro", "B", "Secundaria", "Deportes"],
+            ["MIA GISELLE CAMPOBLANCO SALAS", "CORO", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 80M. VELOCIDAD", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 150M. VELOCIDAD", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 80M PLANOS FINAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 150M. PLANOS FINAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 80M PLANOS", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CAT. MENORES", "CODECOA", "1ER PUESTO 300M. FINAL POR TIEMPO", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "ATLETISMO", "CAT. MENORES", "CODECOA", "1ER PUESTO 150M.", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["SOFIA YAZMIN SURIMA SUPO HUMARI", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "1ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA ZAHARA ORTIZ PARI", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA ZAHARA ORTIZ PARI", "BÁSQUET", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA ZAHARA ORTIZ PARI", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA ZAHARA ORTIZ PARI", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA ZAHARA ORTIZ PARI", "BÁSQUET", "CATEGORÍA A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA ZAHARA ORTIZ PARI", "CORO Y BANDA URSULINA", "", "", "", "1ro", "B", "Secundaria", "Música"],
+            ["BRYANNA LUCERO ARGOTE PINTO", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "C", "Secundaria", "Deportes"],
+            ["BRYANNA LUCERO ARGOTE PINTO", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "C", "Secundaria", "Deportes"],
+            ["BRYANNA LUCERO ARGOTE PINTO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "C", "Secundaria", "Deportes"],
+            ["BRYANNA LUCERO ARGOTE PINTO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "C", "Secundaria", "Deportes"],
+            ["BRYANNA LUCERO ARGOTE PINTO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "C", "Secundaria", "Deportes"],
+            ["CAMILA FERNANDA BERRIOS APAZA", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "C", "Secundaria", "Deportes"],
+            ["CAMILA FERNANDA BERRIOS APAZA", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "C", "Secundaria", "Deportes"],
+            ["CAMILA FERNANDA BERRIOS APAZA", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "1ro", "C", "Secundaria", "Deportes"],
+            ["CAMILA FERNANDA BERRIOS APAZA", "VOLEY", "U 13", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "1ro", "C", "Secundaria", "Deportes"],
+            ["FABIANA FLOR DEL ROSARIO BEDREGAL LÓPEZ", "CORO", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["FABRIZIO ELVIS LOPEZ CHOQUE", "ORQUESTA URSULINA", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["HANNAH SADIE PALOMINO NINA", "CORO Y ORQUESTA URSULINA", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["IVANA DANIELA SALAS ARROYO", "AJEDREZ", "CATEGORIA B DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "6to puesto - ETAPA UGEL SUR", "1ro", "C", "Secundaria", "Deportes"],
+            ["IVANA DANIELA SALAS ARROYO", "AJEDREZ", "MENORES DAMAS", "CODECOA", "PROCESO", "1ro", "C", "Secundaria", "Deportes"],
+            ["MATIAS ALONSO CORONADO MIRANDA", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "C", "Secundaria", "Deportes"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "C", "Secundaria", "Deportes"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "1ro", "C", "Secundaria", "Deportes"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA", "1ro", "C", "Secundaria", "Deportes"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "1ro", "C", "Secundaria", "Deportes"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "1ro", "C", "Secundaria", "Deportes"],
+            ["ORIANNA MINERVA VILLON ZEVALLOS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "1ro", "C", "Secundaria", "Deportes"],
+            ["SANDRO FERNANDO PACHECO CACERES", "FÚTBOL", "INFANTIL \"C\"", "CAMPEONATO DE CODECOA 2026", "", "1ro", "C", "Secundaria", "Deportes"],
+            ["VALENTINA LUANA CORNEJO EGUIA", "BANDA Y ORQUESTA URSULINA", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["VALERIA MILAGROS LIPA PUMA", "BANDA, ORQUESTA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["VICTORIA LEONELA GAMERO DELGADO", "CORO Y BANDA URSULINA", "", "", "", "1ro", "C", "Secundaria", "Música"],
+            ["YULIETH FABIANA CASAVERDE YTO", "VOLEY", "INFANTIL C", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "1ro", "C", "Secundaria", "Deportes"],
+            ["YULIETH FABIANA CASAVERDE YTO", "VOLEY", "DAMAS A", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "1ro", "C", "Secundaria", "Deportes"],
+            ["YULIETH FABIANA CASAVERDE YTO", "VOLEY", "SUB 12", "CONSORCIO DE VOLEY", "1ER PUESTO", "1ro", "C", "Secundaria", "Deportes"],
+            ["ARIANA SOFIA VILLALBA LLANQUE", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["ARIANA SOFIA VILLALBA LLANQUE", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["ARIANA SOFIA VILLALBA LLANQUE", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["ARIANA SOFIA VILLALBA LLANQUE", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["ARIANA SOFIA VILLALBA LLANQUE", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["ARIANA SOFIA VILLALBA LLANQUE", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["CIELO VICTORIA MORALES CACERES", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["FABRICIO ESTEBAN FUENTES RUSSELL", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "2do", "A", "Secundaria", "Deportes"],
+            ["FABRICIO ESTEBAN FUENTES RUSSELL", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["FABRICIO ESTEBAN FUENTES RUSSELL", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["FABRICIO ESTEBAN FUENTES RUSSELL", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["GABRIEL EDUARDO HILARES DEL CARPIO", "BANDA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["ISMAEL BRUNO LOAYZA CHIRINOS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["ISMAEL BRUNO LOAYZA CHIRINOS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["ISMAEL BRUNO LOAYZA CHIRINOS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["ISMAEL BRUNO LOAYZA CHIRINOS", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["IVANNA SOPHIE RAMOS CUNO", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["IVANNA SOPHIE RAMOS CUNO", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["JHOAQUIN ANTONIO AGUILAR VERA", "BANDA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["KARLA VALENTINA ESQUIVEL BERNEDO", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["KARLA VALENTINA ESQUIVEL BERNEDO", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["KARLA VALENTINA ESQUIVEL BERNEDO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["KARLA VALENTINA ESQUIVEL BERNEDO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["KARLA VALENTINA ESQUIVEL BERNEDO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["LEONARDO GABRIEL ESCOBEDO CUADROS", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "2do", "A", "Secundaria", "Deportes"],
+            ["LEONARDO GABRIEL ESCOBEDO CUADROS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["LEONARDO GABRIEL ESCOBEDO CUADROS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["LEONARDO GABRIEL ESCOBEDO CUADROS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCERO EUNICE TALAVERA MONTES", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCERO EUNICE TALAVERA MONTES", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA MAYELI LOPEZ CHOQUE", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "SUB 13", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["LUCIANA ROMY SALAZAR GOMEZ", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["LUIS MATHIAS CORRALES HUAMANI", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["MIKAELA ARIAN DELGADO ANDIA", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["MIKAELA ARIAN DELGADO ANDIA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["MIKAELA ARIAN DELGADO ANDIA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["MIKAELA ARIAN DELGADO ANDIA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["MIKAELA ARIAN DELGADO ANDIA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["PIERO DAVID CHAHUARA QUISPE", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "2do", "A", "Secundaria", "Deportes"],
+            ["PIERO DAVID CHAHUARA QUISPE", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["PIERO DAVID CHAHUARA QUISPE", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["PIERO DAVID CHAHUARA QUISPE", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["RAFAELA MARIANGEL TORRES SALAZAR", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["VALENKA JULLIET MOGROVEJO MENDIGURI", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENKA JULLIET MOGROVEJO MENDIGURI", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENTINA MERCEDES FIGUEROA OBLITAS", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENTINA MERCEDES FIGUEROA OBLITAS", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENTINA MERCEDES FIGUEROA OBLITAS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENTINA MERCEDES FIGUEROA OBLITAS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENTINA MERCEDES FIGUEROA OBLITAS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "A", "Secundaria", "Deportes"],
+            ["VALENTINA MERCEDES FIGUEROA OBLITAS", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["ZOE ITZEL OROSCO PORTUGAL", "BANDA, ORQUESTA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "2do", "A", "Secundaria", "Música"],
+            ["ALEJANDRO SEBÁSTIAN MENGOA ARENAS", "BANDA, ORQUESTA URSULINA Y ENSAMBLE DE BRONCES", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["CARLA BELEN RAMOS DURAND", "BANDA Y ORQUESTA URSULINA", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["GIANCARLO GABRIEL TORREBLANCA DELGADO", "TAEKWONDO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "SIN PARTICIPAR", "2do", "B", "Secundaria", "Deportes"],
+            ["GIANCARLO GABRIEL TORREBLANCA DELGADO", "TAEKWONDO", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "SIN PARTICIPAR", "2do", "B", "Secundaria", "Deportes"],
+            ["GIANCARLO GABRIEL TORREBLANCA DELGADO", "ORQUESTA URSULINA", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["JENSEN GHAEL ARAGON PACORI", "AJEDREZ", "CATEGORIA C VARONES", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "6to puesto - ETAPA UGEL SUR", "2do", "B", "Secundaria", "Deportes"],
+            ["JENSEN GHAEL ARAGON PACORI", "AJEDREZ", "MEDIANOS VARONES", "CODECOA", "PROCESO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 50 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 400 LIBRE", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 200 COMBINADO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 100 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 400 LIBRE", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "2DO PUESTO 50 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "2DO PUESTO 200 COMBINADO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "1ER PUESTO 100 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA MACROREGIONAL", "1ER PUESTO 100 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA MACROREGIONAL", "2DO PUESTO 50 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA MACROREGIONAL", "2DO PUESTO 200 COMBINADO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "CODECOA", "2DO PUESTO 200 COMBINADO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "CODECOA", "3ER PUESTO 50 PECHO", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA NACIONAL", "", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA NACIONAL", "", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA NACIONAL", "", "2do", "B", "Secundaria", "Deportes"],
+            ["LIAM RODRIGO UMPIRI USCA", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA NACIONAL", "", "2do", "B", "Secundaria", "Deportes"],
+            ["LUCIANA LORENA MOLINA CHAVEZ", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Secundaria", "Deportes"],
+            ["LUCIANA LORENA MOLINA CHAVEZ", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "2do", "B", "Secundaria", "Deportes"],
+            ["LUCIANA LORENA MOLINA CHAVEZ", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "B", "Secundaria", "Deportes"],
+            ["LUCIANA LORENA MOLINA CHAVEZ", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "B", "Secundaria", "Deportes"],
+            ["LUCIANA LORENA MOLINA CHAVEZ", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "B", "Secundaria", "Deportes"],
+            ["NAYARA MILAGROS VENERO VILCA", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "2do", "B", "Secundaria", "Deportes"],
+            ["NAYARA MILAGROS VENERO VILCA", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 100 ESPALDA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "3ER PUESTO 50 LIBRE", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 50 MARIPOSA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO 50 ESPALDA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 100 ESPALDA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 100 MARIPOSA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 50 MARIPOSA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "(J.E.D.Y P.) ETAPA REGIONAL", "3ER PUESTO 50 ESPALDA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "CODECOA", "5TO PUESTO 50 ESPALDA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "NATACION", "CATEGORIA B", "CODECOA", "10MO PUESTO 50 MARIPOSA", "2do", "B", "Secundaria", "Deportes"],
+            ["REBECA ORIELLA SOSA CARRION", "ORQUESTA URSULINA", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["RICARDO CALEB SALDAÑA ZELA", "AJEDREZ", "MEDIANOS VARONES", "CODECOA", "PROCESO", "2do", "B", "Secundaria", "Deportes"],
+            ["SAUL STEPHANO CASAVERDE YTO", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "2do", "B", "Secundaria", "Deportes"],
+            ["SAUL STEPHANO CASAVERDE YTO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "2do", "B", "Secundaria", "Deportes"],
+            ["SAUL STEPHANO CASAVERDE YTO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "2do", "B", "Secundaria", "Deportes"],
+            ["SAUL STEPHANO CASAVERDE YTO", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "2do", "B", "Secundaria", "Deportes"],
+            ["SAUL STEPHANO CASAVERDE YTO", "ENSAMBLE DE BRONCES", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["SEBASTIAN RENATO CHAMBI OVIEDO", "ENSAMBLE DE BRONCES", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["VALERIA ALEJANDRA TORRES CONDORI", "AJEDREZ", "MENORES DAMAS", "CODECOA", "PROCESO", "2do", "B", "Secundaria", "Deportes"],
+            ["VALERIA ALEJANDRA TORRES CONDORI", "ORQUESTA URSULINA", "", "", "", "2do", "B", "Secundaria", "Música"],
+            ["VALERIA ALEJANDRA TORRES CONDORI", "AJEDREZ", "CATEGORIA B DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2do puesto - ETAPA UGEL SUR", "2do", "B", "Secundaria", "Deportes"],
+            ["VALERIA ALEJANDRA TORRES CONDORI", "AJEDREZ", "CATEGORIA B DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "5to puesto - ETAPA REGIONAL", "2do", "B", "Secundaria", "Deportes"],
+            ["EMILIA BRIANA TURPO LUJÁN", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Secundaria", "Deportes"],
+            ["EMILIA BRIANA TURPO LUJÁN", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "3ro", "A", "Secundaria", "Deportes"],
+            ["EMILIA BRIANA TURPO LUJÁN", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "3ro", "A", "Secundaria", "Deportes"],
+            ["FABIANA BELEN CATACORA QUICAÑO", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "A", "Secundaria", "Deportes"],
+            ["ADRIANA ANTHUANE RAMOS MAMANI", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Secundaria", "Deportes"],
+            ["ADRIANA ANTHUANE RAMOS MAMANI", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["ADRIANA ANTHUANE RAMOS MAMANI", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "3ro", "B", "Secundaria", "Deportes"],
+            ["ADRIANA ANTHUANE RAMOS MAMANI", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUCIANA ALESSANDRA CHUMPITAZ CASTILLO", "VOLEY", "SUB 14", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUCIANA ALESSANDRA CHUMPITAZ CASTILLO", "VOLEY", "DAMAS B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACIÓN", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUCIANA ALESSANDRA CHUMPITAZ CASTILLO", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUCIANA ALESSANDRA CHUMPITAZ CASTILLO", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUCIANA ALESSANDRA CHUMPITAZ CASTILLO", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "3ro", "B", "Secundaria", "Deportes"],
+            ["OLENKA GABRIELA BENAVENTE VELASCO", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["OLENKA GABRIELA BENAVENTE VELASCO", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "3ro", "B", "Secundaria", "Deportes"],
+            ["OLENKA GABRIELA BENAVENTE VELASCO", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["ANYELI DEYANIRA ASTACIE LUDEÑA", "AJEDREZ", "CATEGORIA C DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "3er puesto - ETAPA UGEL SUR", "3ro", "A", "Secundaria", "Deportes"],
+            ["ANYELI DEYANIRA ASTACIE LUDEÑA", "AJEDREZ", "MAYORES DAMAS", "CODECOA", "PROCESO", "3ro", "A", "Secundaria", "Deportes"],
+            ["ANYELI DEYANIRA ASTACIE LUDEÑA", "AJEDREZ", "CATEGORIA C DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "8vo puesto - ETAPA REGIONAL", "3ro", "A", "Secundaria", "Deportes"],
+            ["CAMILA LUCIANA ROBATTI CCAMA", "BANDA URSULINA", "", "", "", "3ro", "A", "Secundaria", "Música"],
+            ["ESTEBAN GABRIEL GONZALES PARI", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "3ro", "A", "Secundaria", "Deportes"],
+            ["FERNANDA MIREYA CHAMBI CCAMA", "BANDA URSULINA", "", "", "", "3ro", "A", "Secundaria", "Música"],
+            ["GADDIEL EDUARDO PINTO LAZO", "BANDA Y ORQUESTA URSULINA", "", "", "", "3ro", "A", "Secundaria", "Música"],
+            ["HENDRIK BLADIMIR QUISPE OSORIO", "AJEDREZ", "CATEGORIA C VARONES", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "10mo puesto - ETAPA UGEL SUR", "3ro", "A", "Secundaria", "Deportes"],
+            ["HENDRIK BLADIMIR QUISPE OSORIO", "AJEDREZ", "MAYORES VARONES", "CODECOA", "PROCESO", "3ro", "A", "Secundaria", "Deportes"],
+            ["HENDRIK BLADIMIR QUISPE OSORIO", "BANDA URSULINA", "", "", "", "3ro", "A", "Secundaria", "Música"],
+            ["LUCIANA MIKAELA HUAYTA RIVERA", "CORO", "", "", "", "3ro", "A", "Secundaria", "Música"],
+            ["CRISTINA YSABEL ROSAS DEL CARPIO", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA", "3ro", "B", "Secundaria", "Deportes"],
+            ["CRISTINA YSABEL ROSAS DEL CARPIO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["EDUARDO ALBERTO SOTO VARGAS", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "3ro", "B", "Secundaria", "Deportes"],
+            ["EDUARDO ALBERTO SOTO VARGAS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["EDUARDO ALBERTO SOTO VARGAS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "3ro", "B", "Secundaria", "Deportes"],
+            ["EDUARDO ALBERTO SOTO VARGAS", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["FABIAN RODRIGO AUQUITAYASI QUISPE", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["FABIAN RODRIGO AUQUITAYASI QUISPE", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "3ro", "B", "Secundaria", "Deportes"],
+            ["FABIAN RODRIGO AUQUITAYASI QUISPE", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["JHONY SEBASTIAN CHOQUE ROMERO", "AJEDREZ", "CATEGORIA C VARONES", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "8vo PUESTO - ETAPA UGEL SUR", "3ro", "B", "Secundaria", "Deportes"],
+            ["JHONY SEBASTIAN CHOQUE ROMERO", "AJEDREZ", "MAYORES VARONES", "CODECOA", "PROCESO", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUCIANA BELEN VILCARANI CARHUAS", "BANDA URSULINA", "", "", "", "3ro", "B", "Secundaria", "Música"],
+            ["LUDWING JOSÉ ORTEGA VALDERRAMA", "BÁSQUET", "MENORES", "JUEGOS CODECOA 2026", "3ER PUESTO", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUDWING JOSÉ ORTEGA VALDERRAMA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUDWING JOSÉ ORTEGA VALDERRAMA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "3ro", "B", "Secundaria", "Deportes"],
+            ["LUDWING JOSÉ ORTEGA VALDERRAMA", "BÁSQUET", "CATEGORÍA B", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["MILARI JADE PALOMINO ESPINOZA", "BANDA Y ORQUESTA URSULINA", "", "", "", "3ro", "B", "Secundaria", "Música"],
+            ["RAFAELA AZUL CHACON SALAS", "CORO", "", "", "", "3ro", "B", "Secundaria", "Música"],
+            ["VICTORIA VALENTINA VERA QUEZADA", "BÁSQUET", "SUB 15", "LIGA DISTRITAL FEMENINA DE AREQUIPA", "PARTICIPACIÓN TORNEO APERTURA Y CLAUSURA", "3ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA VALENTINA VERA QUEZADA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "3ro", "B", "Secundaria", "Deportes"],
+            ["VICTORIA VALENTINA VERA QUEZADA", "BANDA URSULINA", "", "", "", "3ro", "B", "Secundaria", "Música"],
+            ["IVETTE YANIRA CABALLERO RIEGA", "ORQUESTA URSULINA", "", "", "", "3ro", "B", "Secundaria", "Música"],
+            ["ADRIANA MIKAELA GONZALES FERNANDEZ", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["ADRIANA MIKAELA GONZALES FERNANDEZ", "BANDA URSULINA", "", "", "", "4to", "A", "Secundaria", "Música"],
+            ["ALESSYA FABIANA ESQUIVEL BERNEDO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["ANDREA DE LOS MILAGROS ABARCA ZEA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["BYRON CHRISTOPHER DELGADO TURPO", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "4to", "A", "Secundaria", "Deportes"],
+            ["DOMENICA MILAGROS VALENCIA BECERRA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["FABIO ANDRE ALMEYDA ROSAS", "BANDA Y ORQUESTA URSULINA", "", "", "", "4to", "A", "Secundaria", "Música"],
+            ["LUANA GIULIANA DIAZ GOMEZ", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Secundaria", "Deportes"],
+            ["LUANA GIULIANA DIAZ GOMEZ", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["LUANA GIULIANA DIAZ GOMEZ", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "4to", "A", "Secundaria", "Deportes"],
+            ["LUANA GIULIANA DIAZ GOMEZ", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "4to", "A", "Secundaria", "Deportes"],
+            ["LUANA GIULIANA DIAZ GOMEZ", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "4to", "A", "Secundaria", "Deportes"],
+            ["LUANA GIULIANA DIAZ GOMEZ", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "A", "Secundaria", "Deportes"],
+            ["MILENE VICTORIA AYALA CACERES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["PIERO FABIAN AYLLON LOPEZ", "BANDA URSULINA", "", "", "", "4to", "A", "Secundaria", "Música"],
+            ["SEBASTIAN WILFREDO BARRANTES DELGADO", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "4to", "A", "Secundaria", "Deportes"],
+            ["VALERIA MILAGROS GARCIA VALERIANO", "ORQUESTA URSULINA", "", "", "", "4to", "A", "Secundaria", "Música"],
+            ["VALERIE SAMANTHA FUENTES RUSSELL", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Secundaria", "Deportes"],
+            ["VALERIE SAMANTHA FUENTES RUSSELL", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["VALERIE SAMANTHA FUENTES RUSSELL", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "4to", "A", "Secundaria", "Deportes"],
+            ["VALERIE SAMANTHA FUENTES RUSSELL", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "4to", "A", "Secundaria", "Deportes"],
+            ["VALERIE SAMANTHA FUENTES RUSSELL", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "4to", "A", "Secundaria", "Deportes"],
+            ["VALERIE SAMANTHA FUENTES RUSSELL", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "A", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "A", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "A", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "4to", "A", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "4to", "A", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "4to", "A", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "A", "Secundaria", "Deportes"],
+            ["ANDREA GIULIANA ALMEYDA ROSAS", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Secundaria", "Deportes"],
+            ["ANDREA GIULIANA ALMEYDA ROSAS", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["ANDREA GIULIANA ALMEYDA ROSAS", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "4to", "B", "Secundaria", "Deportes"],
+            ["ANDREA GIULIANA ALMEYDA ROSAS", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "4to", "B", "Secundaria", "Deportes"],
+            ["ANDREA GIULIANA ALMEYDA ROSAS", "ORQUESTA URSULINA", "", "", "", "4to", "B", "Secundaria", "Música"],
+            ["ASTRID ANGELY VIZA TAPIA", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Secundaria", "Deportes"],
+            ["ASTRID ANGELY VIZA TAPIA", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["ASTRID ANGELY VIZA TAPIA", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "4to", "B", "Secundaria", "Deportes"],
+            ["ASTRID ANGELY VIZA TAPIA", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "4to", "B", "Secundaria", "Deportes"],
+            ["FABIANA SOFIA OJEDA PAREDES", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Secundaria", "Deportes"],
+            ["FABIANA SOFIA OJEDA PAREDES", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "4to", "B", "Secundaria", "Deportes"],
+            ["FABIANA SOFIA OJEDA PAREDES", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "B", "Secundaria", "Deportes"],
+            ["GONZALO RAFAEL AGUILAR VALVERDE", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "4to", "B", "Secundaria", "Deportes"],
+            ["GONZALO RAFAEL AGUILAR VALVERDE", "BANDA URSULINA", "", "", "", "4to", "B", "Secundaria", "Música"],
+            ["GRACE ANTONELLA ENRIQUEZ GUILLEN", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["GRACE ANTONELLA ENRIQUEZ GUILLEN", "BANDA Y ORQUESTA URSULINA", "", "", "", "4to", "B", "Secundaria", "Música"],
+            ["GRETA VALENTINA OVIEDO VALENCIA", "AJEDREZ", "MEDIANOS DAMAS", "CODECOA", "PROCESO", "4to", "B", "Secundaria", "Deportes"],
+            ["GRETA VALENTINA OVIEDO VALENCIA", "CORO", "", "", "", "4to", "B", "Secundaria", "Música"],
+            ["JOSEPH ADAM AYALA CACERES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["JOSEPH ADAM AYALA CACERES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "4to", "B", "Secundaria", "Deportes"],
+            ["JOSEPH ADAM AYALA CACERES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "4to", "B", "Secundaria", "Deportes"],
+            ["JOSEPH ADAM AYALA CACERES", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "4to", "B", "Secundaria", "Deportes"],
+            ["JULIO CESAR SHAHAB GOMEZ FLORES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["JULIO CESAR SHAHAB GOMEZ FLORES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "4to", "B", "Secundaria", "Deportes"],
+            ["JULIO CESAR SHAHAB GOMEZ FLORES", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "4to", "B", "Secundaria", "Deportes"],
+            ["MARCELO RAUL CASTRO GOMEZ", "BANDA URSULINA", "", "", "", "4to", "B", "Secundaria", "Música"],
+            ["MICAELA MILAGROS VALENCIA BECERRA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "4to", "B", "Secundaria", "Deportes"],
+            ["NATALY LUCERO VARGAS MORALES", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "4to", "B", "Secundaria", "Deportes"],
+            ["OLENKA IVANNA IZEL CRUZ SARAVIA", "ORQUESTA URSULINA", "", "", "", "4to", "B", "Secundaria", "Música"],
+            ["SELENE KATHERINE GIULIANA MAMANI YUCASI", "AJEDREZ", "CATEGORIA C DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1er puesto - ETAPA UGEL SUR", "4to", "B", "Secundaria", "Deportes"],
+            ["SELENE KATHERINE GIULIANA MAMANI YUCASI", "AJEDREZ", "MAYORES DAMAS", "CODECOA", "PROCESO", "4to", "B", "Secundaria", "Deportes"],
+            ["SELENE KATHERINE GIULIANA MAMANI YUCASI", "AJEDREZ", "CATEGORIA C DAMAS", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "4to puesto - ETAPA REGIONAL", "4to", "B", "Secundaria", "Deportes"],
+            ["YURLEY VALENTINA GUITTON GUILLEN", "VOLEY", "U 15", "LIGA DISTRITAL DE VOLEY", "2DO PUESTO", "4to", "A", "Secundaria", "Deportes"],
+            ["DAVID RONALD TOMAS PEZO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Secundaria", "Deportes"],
+            ["DAVID RONALD TOMAS PEZO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Secundaria", "Deportes"],
+            ["DAVID RONALD TOMAS PEZO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Secundaria", "Deportes"],
+            ["DAVID RONALD TOMAS PEZO", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["DIEGO VLADIMIR JIMENEZ QUISPE", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["GERARDO URIEL APAZA GONZA", "AJEDREZ", "MAYORES VARONES", "CODECOA", "PROCESO", "5to", "A", "Secundaria", "Deportes"],
+            ["GUILLERMO RODRIGO HERRERA HUARANGA", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["LUANA FERNANDA SUCARI CHAMBI", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "A", "Secundaria", "Deportes"],
+            ["LUANA FERNANDA SUCARI CHAMBI", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Secundaria", "Deportes"],
+            ["LUANA FERNANDA SUCARI CHAMBI", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "5to", "A", "Secundaria", "Deportes"],
+            ["LUANA FERNANDA SUCARI CHAMBI", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "5to", "A", "Secundaria", "Deportes"],
+            ["LUANA FERNANDA SUCARI CHAMBI", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "5to", "A", "Secundaria", "Deportes"],
+            ["LUANA FERNANDA SUCARI CHAMBI", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "5to", "A", "Secundaria", "Deportes"],
+            ["MATHIAS FERNANDO MACEDO RIVERA", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["PASTOR DIEGO JOSUE CESPEDES MENDOZA", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["PIERO NICOLAS LEON RODRIGO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Secundaria", "Deportes"],
+            ["PIERO NICOLAS LEON RODRIGO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Secundaria", "Deportes"],
+            ["PIERO NICOLAS LEON RODRIGO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Secundaria", "Deportes"],
+            ["PIERO NICOLAS LEON RODRIGO", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["SEBASTIAN ANDRE RAMOS SANCHO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "A", "Secundaria", "Deportes"],
+            ["SEBASTIAN ANDRE RAMOS SANCHO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "A", "Secundaria", "Deportes"],
+            ["SEBASTIAN ANDRE RAMOS SANCHO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "A", "Secundaria", "Deportes"],
+            ["SEBASTIAN ANDRE RAMOS SANCHO", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "A", "Secundaria", "Deportes"],
+            ["ANDRES DEL ANGEL ALMENDARIZ OCHOA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Secundaria", "Deportes"],
+            ["ANDRES DEL ANGEL ALMENDARIZ OCHOA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Secundaria", "Deportes"],
+            ["ANDRES DEL ANGEL ALMENDARIZ OCHOA", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Secundaria", "Deportes"],
+            ["ARIANA AVRIL CUBA CCANTO", "BANDA Y ORQUESTA URSULINA", "", "", "", "5to", "B", "Secundaria", "Música"],
+            ["ARIANNA ISABEL PAJA ZORA CARVAJAL", "AJEDREZ", "MEDIANOS DAMAS", "CODECOA", "PROCESO", "5to", "B", "Secundaria", "Deportes"],
+            ["FERNANDA CAROLINA ALVAREZ SOTO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "5to", "B", "Secundaria", "Deportes"],
+            ["FIORELLA LUCIA QUIBER PACHECO", "ORQUESTA URSULINA", "", "", "", "5to", "B", "Secundaria", "Música"],
+            ["FRANCESCA CORAL DELGADO", "BANDA Y ORQUESTA URSULINA", "", "", "", "5to", "B", "Secundaria", "Música"],
+            ["JOAQUIN CRISTHIAN VALDERRAMA NAVILLA", "BANDA URSULINA", "", "", "", "5to", "B", "Secundaria", "Música"],
+            ["LUZ DE LOS ANGELES CALDERON LUPO", "VOLEY", "MAYORES", "JUEGOS CODECOA 2026", "PARTICIPACIÓN", "5to", "B", "Secundaria", "Deportes"],
+            ["LUZ DE LOS ANGELES CALDERON LUPO", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Secundaria", "Deportes"],
+            ["LUZ DE LOS ANGELES CALDERON LUPO", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL SUR", "5to", "B", "Secundaria", "Deportes"],
+            ["LUZ DE LOS ANGELES CALDERON LUPO", "VOLEY", "DAMAS C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "PARTICIPACION - ETAPA REGIONAL", "5to", "B", "Secundaria", "Deportes"],
+            ["LUZ DE LOS ANGELES CALDERON LUPO", "VOLEY", "U 17", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "2DO PUESTO", "5to", "B", "Secundaria", "Deportes"],
+            ["LUZ DE LOS ANGELES CALDERON LUPO", "VOLEY", "U 19", "LIGA DISTRITAL DE VOLEY JOSE LUIS BUSTAMANTE Y RIVERO", "PARTICIPACIÓN", "5to", "B", "Secundaria", "Deportes"],
+            ["MARCELO RAFAEL CURSE GONZALEZ", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "B", "Secundaria", "Deportes"],
+            ["MATHIAS JOSUE PINTO HUAYHUA", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "B", "Secundaria", "Deportes"],
+            ["MATHIAS JOSUE PINTO HUAYHUA", "BANDA Y ORQUESTA URSULINA", "", "", "", "5to", "B", "Secundaria", "Música"],
+            ["NICOLAS ARIEL DIAZ RODRIGUEZ", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Secundaria", "Deportes"],
+            ["NICOLAS ARIEL DIAZ RODRIGUEZ", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Secundaria", "Deportes"],
+            ["NICOLAS ARIEL DIAZ RODRIGUEZ", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Secundaria", "Deportes"],
+            ["NICOLAS ARIEL DIAZ RODRIGUEZ", "FÚTBOL", "MAYORES", "CAMPEONATO DE CODECOA 2026", "", "5to", "B", "Secundaria", "Deportes"],
+            ["PAULA SOFIA MARQUEZ ARIAS", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA DISTRITAL", "5to", "B", "Secundaria", "Deportes"],
+            ["RAFAEL FERNANDO MEDINA DEL CARPIO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA DISTRITAL", "5to", "B", "Secundaria", "Deportes"],
+            ["RAFAEL FERNANDO MEDINA DEL CARPIO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "1ER PUESTO - ETAPA UGEL", "5to", "B", "Secundaria", "Deportes"],
+            ["RAFAEL FERNANDO MEDINA DEL CARPIO", "BÁSQUET", "CATEGORÍA C", "JUEGOS ESCOLARES DEPORTIVOS Y PARADEPORTIVOS", "2DO PUESTO - ETAPA REGIONAL", "5to", "B", "Secundaria", "Deportes"],
+            ["RAFAEL FERNANDO MEDINA DEL CARPIO", "CORO Y ORQUESTA URSULINA", "", "", "", "5to", "B", "Secundaria", "Música"]
         ];
+        const defaultRecords = csvRows.map(([Nombre, Disciplina, Categoría, Campeonato, Mérito, Grado, Sección, Nivel, principal], i) =>
+            ({ id: 'csv_' + String(i + 1).padStart(4, '0'), Nombre, Disciplina, Categoría, Campeonato, Mérito, Grado, Sección, Nivel, "Categoría principal": principal }));
 
         // State variables
         let records = [...defaultRecords];
@@ -1279,6 +2091,8 @@ const db = getFirestore(app);
                     return String(row[foundKey]).trim();
                 }
             }
+            // Si la columna exacta existe pero la celda está vacía, no buscar en columnas parecidas
+            if (keys.some(k => possibleNames.some(t => normalizeText(t) === normalizeText(k)))) return fallback;
             for (const target of possibleNames) {
                 const normTarget = normalizeText(target);
                 const foundKey = keys.find(k => normalizeText(k).includes(normTarget));
@@ -1289,6 +2103,35 @@ const db = getFirestore(app);
             return fallback;
         }
 
+        // CSV: acepta UTF-8 o ANSI (Excel en Windows) y separador coma, punto y coma o tabulador
+        function readWorkbook(buffer, fileName) {
+            const data = new Uint8Array(buffer);
+            if (!/\.csv$/i.test(fileName)) {
+                return XLSX.read(data, { type: 'array' });
+            }
+            let text;
+            try {
+                text = new TextDecoder('utf-8', { fatal: true }).decode(data);
+            } catch (e) {
+                text = new TextDecoder('windows-1252').decode(data);
+            }
+            // raw: true conserva el texto tal cual (no convierte "1-2" en fecha)
+            return XLSX.read(text.replace(/^\uFEFF/, ''), { type: 'string', raw: true });
+        }
+
+        function downloadCsvTemplate() {
+            const csv = [
+                'Nombre,Disciplina,Categoría,Campeonato,Mérito,Grado,Sección,Nivel,Categoría principal',
+                'Juan Pérez García,Básquet,Sub-16,Campeonato Nacional Interescolar,Primer Puesto,5°,A,Secundaria,Deportes',
+                'María Fernanda López,Violín,Solista,Concurso Regional de Música,Medalla de Oro,4°,B,Secundaria,Música'
+            ].join('\r\n');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+            link.download = 'Plantilla_Logros_Estudiantes.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
         function handleExcelFileSelect(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1297,8 +2140,7 @@ const db = getFirestore(app);
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
+                    const workbook = readWorkbook(e.target.result, file.name);
                     
                     let allRows = [];
                     workbook.SheetNames.forEach(sheetName => {
@@ -1310,7 +2152,7 @@ const db = getFirestore(app);
                     });
 
                     if (allRows.length === 0) {
-                        showToast('El archivo Excel está vacío o no tiene registros válidos.', 'error');
+                        showToast('El archivo está vacío o no tiene registros válidos.', 'error');
                         return;
                     }
 
@@ -1338,7 +2180,7 @@ const db = getFirestore(app);
 
                         // Deterministic ID based on unique achievement attributes to avoid duplicate creation
                         const uniqueRaw = `${normalizeText(fullNombre)}_${normalizeText(disciplina)}_${normalizeText(categoria)}_${normalizeText(campeonato)}_${normalizeText(merito)}_${idx}`;
-                        const cleanId = 'ach_' + uniqueRaw.replace(/[^a-z0-9_]/g, '').slice(0, 80);
+                        const cleanId = 'ach_' + uniqueRaw.replace(/[^a-z0-9_]/g, '').slice(0, 80) + '_' + idx;
 
                         return {
                             id: cleanId,
@@ -1377,11 +2219,11 @@ const db = getFirestore(app);
                     const btnProc = document.getElementById('btnProcessExcel');
                     btnProc.disabled = false;
                     btnProc.className = "w-full md:w-auto px-6 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow transition cursor-pointer flex items-center justify-center gap-2";
-                    showToast(`Se leyeron ${parsedExcelData.length} registros válidos del archivo Excel.`);
+                    showToast(`Se leyeron ${parsedExcelData.length} registros válidos del archivo.`);
 
                 } catch (err) {
                     console.error(err);
-                    showToast('Error al procesar el archivo Excel. Verifique el formato.', 'error');
+                    showToast('Error al procesar el archivo. Verifique el formato.', 'error');
                 }
             };
             reader.readAsArrayBuffer(file);
@@ -1393,19 +2235,27 @@ const db = getFirestore(app);
 
         async function processUploadedExcel() {
             if (parsedExcelData.length === 0) return;
+            const replace = document.getElementById('replaceAllCheck').checked;
+            if (replace && !confirm(`Se borrarán los ${records.length} registros actuales y se cargarán ${parsedExcelData.length} nuevos. ¿Continuar?`)) return;
+
+            const imported = [...parsedExcelData];
             document.getElementById('importPreviewContainer').classList.add('hidden');
-            records = [...parsedExcelData];
+            const importedIds = new Set(imported.map(r => r.id));
+            records = replace ? imported : records.filter(r => !importedIds.has(r.id)).concat(imported);
             resetAllFilters();
             refreshAllUI();
 
+            let cloudOk = true;
             if (typeof window.replaceAllAchievementsInCloud === 'function') {
-                await window.replaceAllAchievementsInCloud(records);
+                cloudOk = await window.replaceAllAchievementsInCloud([...records], replace);
             }
 
             const uniqueStudentsCount = getGroupedStudents().length;
-            showToast(`¡Importación exitosa! ${records.length} logros agrupados en ${uniqueStudentsCount} estudiantes.`);
+            if (cloudOk !== false) {
+                showToast(`¡Importación exitosa! ${records.length} logros agrupados en ${uniqueStudentsCount} estudiantes.`);
+            }
             parsedExcelData = [];
-            document.getElementById('fileNameLabel').innerText = "Seleccionar archivo Excel (.xlsx, .xls)";
+            document.getElementById('fileNameLabel').innerText = "Seleccionar archivo CSV o Excel (.csv, .xlsx, .xls)";
             document.getElementById('excelFileInput').value = "";
             const btnProc = document.getElementById('btnProcessExcel');
             btnProc.disabled = true;
@@ -1415,7 +2265,7 @@ const db = getFirestore(app);
         function cancelImport() {
             parsedExcelData = [];
             document.getElementById('importPreviewContainer').classList.add('hidden');
-            document.getElementById('fileNameLabel').innerText = "Seleccionar archivo Excel (.xlsx, .xls)";
+            document.getElementById('fileNameLabel').innerText = "Seleccionar archivo CSV o Excel (.csv, .xlsx, .xls)";
             document.getElementById('excelFileInput').value = "";
             showToast('Importación cancelada.');
         }
@@ -1626,7 +2476,7 @@ const db = getFirestore(app);
     <script type="module">
         import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         let app = null;
         let db = null;
@@ -1869,7 +2719,7 @@ const db = getFirestore(app);
             }
         };
 
-        window.replaceAllAchievementsInCloud = async function(newRecordsList) {
+        window.replaceAllAchievementsInCloud = async function(newRecordsList, removeOthers = false) {
             if (!db || !Array.isArray(newRecordsList)) return;
             try {
                 const promises = newRecordsList.map(rec => {
@@ -1878,10 +2728,19 @@ const db = getFirestore(app);
                     return setDoc(docRef, { ...rec, id: docId });
                 });
                 await Promise.all(promises);
+
+                // Al reemplazar, borrar de la nube lo que no está en la nueva carga
+                if (removeOthers) {
+                    const keep = new Set(newRecordsList.map(r => String(r.id)));
+                    const existing = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'achievements'));
+                    await Promise.all(existing.docs.filter(d => !keep.has(d.id)).map(d => deleteDoc(d.ref)));
+                }
+                return true;
             } catch (err) {
                 console.error("Error en carga masiva a Firestore:", err);
                 setFirebaseDiagnostic(`No se pudo escribir en Firestore (${err.code}). Revisa tus reglas de seguridad.`);
                 showToast("Error al sincronizar lote con Firebase: " + (err.code || err.message), "error");
+                return false;
             }
         };
 
